@@ -6,7 +6,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=
 scene.add(world,new T.HemisphereLight(0xfff9ee,0xe5dfd5,2.05))
 const sun=new T.DirectionalLight(0xfff4db,2.15)
 sun.position.set(-7,15,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:45});sun.shadow.normalBias=.018;sun.shadow.bias=-.0002;scene.add(sun)
-let plan=samplePlan,mode=model,yaw=.38,tilt=1.01,zoom=1,px,pz,scale=1,roof
+let plan=null,mode=model,yaw=.38,tilt=1.01,zoom=1,px,pz,scale=1,roof
 function mat(color){return new T.MeshStandardMaterial({color})}
 const wall=mat(0xeeeae2),edge=mat(0x475552),wood=mat(0x95643f),trim=mat(0xb19b80),stone=mat(0xd5cab9),boxGeo=new T.BoxGeometry()
 function mesh(g,m,x,y,z){let a=new T.Mesh(g,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;world.add(a);return a}
@@ -48,6 +48,7 @@ function build(keep=false){
  daylight.value=state.light;if(plan===samplePlan)nameTag.textContent="فيلا النخيل";if(keep){places.value=room;draw()}else reset()
 }
 function draw(){
+ if(!plan||!roof)return
  if(pendingFrame){cancelAnimationFrame(pendingFrame);pendingFrame=0}
  syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
@@ -130,19 +131,18 @@ function analyze(im){
  return {bounds:[x/k,z/k,W/13/k],w:13,d,walls,doors:doors.map(convert),rooms,floor:[[0,0],[13,0],[13,d],[0,d]]}
 }
 function fail(t){errorText.textContent=t;msg.showModal()}
-upload.onclick=()=>file.click()
+startPlan.onclick=upload.onclick=()=>file.click()
 let url
 file.onchange=async()=>{
  let f=file.files[0];if(!f)return
  let src=URL.createObjectURL(f),im=new Image();im.src=src
- try{say('جاري بناء المجسّم على جهازك…');await im.decode();let p=analyze(im)
+ try{startPlan.disabled=true;startPlan.textContent='جارٍ قراءة المخطط…';await im.decode();let p=analyze(im);if(!p?.walls?.length||!p.rooms?.length)throw Error('تعذّر اكتشاف الجدران')
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
  nearDoor=!!p.entrances?.some(Boolean);plan=p;activate(fingerprint(pixels(im)))
- if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);say(plan.facades?'تم البناء · اضغط الداخل لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
- }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
+ let previous=url;sheet.src=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);url=src;if(previous)URL.revokeObjectURL(previous);document.body.classList.remove('empty');draw();say(plan.facades?'تم بناء المجسّم':'نموذج تقريبي · راجع المقاسات')
+ }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value='';startPlan.disabled=false;startPlan.textContent='رفع المخطط'
 }
-sample.onclick=()=>{plan=samplePlan;activate('villa3');sheet.removeAttribute('src');heightM.value=3;syncInputs();nameTag.textContent='فيلا تجريبية';options.close();change(model,true)}
 function software(){
  const ctx=view.getContext('2d')
  return {shadowMap:{},setPixelRatio(){},getPixelRatio(){return 1},setSize(w,h){view.width=w;view.height=h},render(scene,cam){

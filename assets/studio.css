@@ -130,3 +130,10 @@ body.walking nav button:active{transform:scale(.91);background-color:#987648ad}
  .walking #stick{width:82px;bottom:9px;left:14px}
  .walking #tray{left:72px;right:72px}
 }
+#welcome{display:none}
+body.empty{background:#f6f0e6}
+body.empty :is(nav,main,#stick,#dial,#shots,#lift,#tray,#orbit,#doneItem){visibility:hidden!important;pointer-events:none!important}
+body.empty #welcome{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 34%,#fffef9,#f1e8d9 74%,#e3d1b5);z-index:20;color:#293e35}
+#welcome>svg{width:77px;height:77px;color:#a37a44;stroke-width:1.9}
+#welcome h1{font-size:42px;margin:10px 0 42px}
+#startPlan{background:#193e36;color:#fff9ed;border-radius:18px;padding:17px 32px;min-width:212px;font-size:18px;box-shadow:0 10px 24px #40332220}

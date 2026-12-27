@@ -3,7 +3,7 @@ let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(1,8,1.7),item(4,10.35,2),item(5,6.7,1),item(7,8.8,7.45),item(2,8.4,5.9),item(6,8.4,5.1),item(6,8.4,6.7,180),item(5,10.3,5),item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
-function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:1,f:0,w:plan.w,h:3,show:true}}
+function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f5e5cc',trim:'#68442e',light:1,f:0,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
 function activate(id){previewKey="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
@@ -222,7 +222,7 @@ function comparePlan(){
 
 document.body.insertAdjacentHTML('beforeend','<dialog id="compare" class="large"><div class="title">مطابقة الجدران<button onclick="compare.close()">×</button></div><canvas id="overlay"></canvas><p>الأصفر محور الجدار في المجسّم، والأخضر إضافاتك. راجع الفتحات قبل اعتماد المقاسات.</p></dialog>')
 
-activate('villa3');change(model,true)
+
 function bakedFloor(w,d){
  const base=tile(),c=document.createElement('canvas'),N=renderer.isWebGLRenderer?1536:768
  c.width=c.height=N;let g=c.getContext('2d'),sx=N/w,sy=N/d
