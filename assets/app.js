@@ -20,7 +20,7 @@ function build(keep=false){
  renderer.shadowMap.autoUpdate=mode!==walk
  renderer.shadowMap.needsUpdate=true
  let room=places.value;startScene()
- for(let b of world.children){if(!b.isMesh||b.userData.imported)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
+ for(let b of world.children){if(b.isSpotLight)b.shadow.dispose();if(!b.isMesh||b.userData.imported)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  deck=[];world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
  const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
  world.position.set(-w/2,0,-d/2)
@@ -39,6 +39,7 @@ function build(keep=false){
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
  if(exterior){facade(shape,w,d,h)}else{addStairs();decorate(h,w,d)}
+ indoorShadows(h)
  if(isStack())makeDeck(shape,w,d,h);
  let ground=mesh(groundGeo,groundMat,0,exterior?-.26:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
@@ -85,7 +86,8 @@ view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
  if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
  const sensitivity=mode===walk?2.25/zoom/view.clientHeight:.008; yaw-=(e.x-p.x)*sensitivity;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*(mode===walk?sensitivity:.007)));pts.set(e.pointerId,e);requestDraw()}
 view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
-function move(a,b){
+let lastLighting=0
+function move(a,b){lastTap=null;
  const x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
  const radius=(plan.thick||.2)/2+.13/scale
  const open=(u,v)=>inside(u,v)&&!allWalls().some(([p,q,r,s])=>{
@@ -96,6 +98,7 @@ function move(a,b){
  else if(x!==px&&open(x,pz))px=x
  else if(z!==pz&&open(px,z))pz=z
  else return
+ if(performance.now()-lastLighting>190){lastLighting=performance.now();refreshLights()}
  draw()
 }
 for(let b of steps.children){let id;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);let tick=()=>move(...b.dataset.m.split(',').map(Number));tick();id=setInterval(tick,110)};b.onlostpointercapture=()=>clearInterval(id)}
@@ -199,4 +202,5 @@ window.backManzel=()=>{
  if(mode!==model){change(model);return true}
  return false
 }
+
 

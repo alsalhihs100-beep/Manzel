@@ -9,7 +9,8 @@ function beginPreview(name){
  showStyle(0)
 }
 function showStyle(n){
- state=JSON.parse(draft.base)
+ compareStyle.textContent="قبل";compareStyle.dataset.before=""
+ delete draft.after;state=JSON.parse(draft.base)
  const ok=furnishHere(draft.name,n,true)
  if(ok!==true){say(ok);finishPreview(false);return}
  const hero=[...state.items].reverse().find(o=>o.autoRoom===draft.name&&[0,1,7,9,11,13].includes(o.t))
@@ -19,6 +20,7 @@ function showStyle(n){
  choices.hidden=false;document.body.classList.add('previewing')
 }
 function finishPreview(commit){
+ if(draft?.after){state=draft.after;delete draft.after}
  if(!draft)return
  const next=state
  if(!commit){yaw=draft.yaw;tilt=draft.tilt}
@@ -60,7 +62,7 @@ function roomLighting(h){
  const dist=o=>Math.hypot(o.x-px,o.z-pz)
  for(const p of sources.sort((a,b)=>dist(a)-dist(b)).slice(0,3)){
   const lamp=new T.PointLight(p.style===2?0xfff4e2:0xffd09a,p.pendant?6:3,5)
-  lamp.position.set(p.x*scale,p.y,p.z*scale);world.add(lamp)
+  lamp.position.set(p.x*scale,p.y,p.z*scale);lamp.userData.roomLight=true;world.add(lamp)
  }
 }
 function drawMap(){
@@ -74,3 +76,11 @@ function drawMap(){
 mapToggle.onclick=()=>{cinema=!cinema;document.body.classList.toggle('immersive',cinema)}
 pace.onclick=()=>{speed=speed===9?16:9;pace.classList.toggle('fast',speed===16)}
 power.onclick=()=>save(()=>state.dark=!state.dark)
+
+
+compareStyle.onclick=()=>{
+ if(!draft)return
+ if(draft.after){state=draft.after;delete draft.after;compareStyle.textContent='قبل'}
+ else{draft.after=state;state=JSON.parse(draft.base);compareStyle.textContent='بعد'}
+ build(true)
+}

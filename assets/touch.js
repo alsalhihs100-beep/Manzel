@@ -1,4 +1,4 @@
-function endTouch(){
+function endTouch(){lastTap=null;
  tray.hidden=true;selected=add=-1;detailOpen=false;build(true)
 }
 function trayButton(label,html,action){
@@ -43,11 +43,11 @@ function walkTap(e){
  let hold=null
  view.onpointerdown=e=>{
   if(hold?.active&&pts.size){state=JSON.parse(hold.before);hold=null;build(true)}
-  if(draft||cinema){down(e);press=null;hold=null;return}
+  if(draft||cinema){lastTap=null;down(e);press=null;hold=null;return}
   start(e)
   if(mode!==walk||pts.size!==1||add>=0){hold=null;return}
   const {part}=hit(e)
-  if(part==null)return
+  if(part==null||part!==selected)return
   let o=state.items[part]
   hold={meshes:world.children.filter(m=>m.userData.item===part),id:part,x:e.clientX,y:e.clientY,ox:o.x,oz:o.z,dist:Math.max(.5,Math.hypot(px-o.x,pz-o.z)),before:JSON.stringify(state)}
  }
@@ -72,3 +72,4 @@ function walkTap(e){
   hold=null;finish(e)
  }
 }
+

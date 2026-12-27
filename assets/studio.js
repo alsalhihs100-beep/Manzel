@@ -14,7 +14,7 @@ function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.
 undo.onclick=()=>back(historyBack,forward);redo.onclick=()=>back(forward,historyBack)
 function say(t){clearTimeout(timer);toast.textContent=t;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,2800)}
 function shift(){return !radial()&&!panel.hidden&&innerWidth>900?165:0}
-function switchMode(){tabN=0;detailOpen=false;panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
+function switchMode(){lastTap=null;tabN=0;detailOpen=false;panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
 function allWalls(){return plan.walls.concat(state.extra)}
 function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan.floor[(i+1)%plan.floor.length];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)yes=!yes});return yes}
 function lighting(){return [1,.92,.71][state.light]}
@@ -44,7 +44,7 @@ function plaster(c){
  let can=document.createElement('canvas');can.width=can.height=256;let ct=can.getContext('2d')
  let grad=ct.createLinearGradient(0,0,0,256)
  for(let [p,col] of [[0,'#bfbab1'],[.05,'#e8e3db'],[.21,'#fffefa'],[.7,'#f0ebe4'],[.94,'#d7d2c9'],[1,'#98928c']])grad.addColorStop(p,col)
- ct.fillStyle=grad;ct.fillRect(0,0,256,256)
+ ct.fillStyle=grad;ct.fillRect(0,0,256,256);softenWall(ct)
  for(let i=0;i<24000;i++){ct.fillStyle='#4c403008';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
  let m=mat(c);m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.003;cache.set(key,m);return m
 }
@@ -251,14 +251,16 @@ function tap(e){
 }
 let press=null,drag=null,down=view.onpointerdown,moving=view.onpointermove,up=view.onpointerup
 view.onpointerdown=e=>{down(e);if(panel.hidden&&mode!==walk)return
- if(pts.size>1){press=drag=null;return}
+ if(pts.size>1){press=drag=lastTap=null;return}
+ tapStart=performance.now()
  press=[e.x,e.y];let h=hit(e);if(mode!==walk&&tabN===0&&add<0&&h.part!=null&&h.part===selected)drag={id:selected,start:JSON.stringify(state),x:h.x,z:h.z,o:{...state.items[selected]}}}
 view.onpointermove=e=>{
- if(press&&Math.hypot(e.x-press[0],e.y-press[1])>5)press=null
+ if(press&&Math.hypot(e.x-press[0],e.y-press[1])>7)press=lastTap=null
+ if(drag&&press)return
  if(drag){let h=hit(e),x=drag.o.x+h.x-drag.x,z=drag.o.z+h.z-drag.z;if(inside(x,z)){let o=state.items[drag.id];for(let m of world.children)if(m.userData.item===drag.id){m.position.x+=(x-o.x)*scale;m.position.z+=(z-o.z)*scale}Object.assign(o,{x,z});draw()}return}
  if(!press)moving(e)
 }
-view.onpointerup=view.onpointercancel=e=>{up(e);if(press&&e.type==='pointerup'){if(mode===walk)walkTap(e);else tap(e)}else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
+view.onpointerup=view.onpointercancel=e=>{up(e);if(e.type==='pointercancel')lastTap=null;if(press&&e.type==='pointerup'){if(pairedTap(e,hit(e))){if(mode===walk)walkTap(e);else tap(e)}}else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
 function comparePlan(){
  let preview=$('overlay'),W=sheet.naturalWidth,H=sheet.naturalHeight
  preview.width=W;preview.height=H
@@ -276,7 +278,7 @@ document.body.insertAdjacentHTML('beforeend','<dialog id="compare" class="large"
 
 
 function bakedFloor(w,d){
- const base=tile(),c=document.createElement('canvas'),N=renderer.isWebGLRenderer?1536:768
+ const base=tile(),c=document.createElement('canvas'),N=renderer.isWebGLRenderer?(fine?2048:1024):768
  c.width=c.height=N;let g=c.getContext('2d'),sx=N/w,sy=N/d
  g.fillStyle='#'+base.color.getHexString();g.fillRect(0,0,N,N)
  if(base.map){
@@ -299,8 +301,9 @@ function bakedFloor(w,d){
  g.save();g.translate(o.x*scale,o.z*scale);g.rotate(-o.r*Math.PI/180);g.scale(o.size*scale,o.size*scale);g.fillRect(-W/2,-D/2,W,D);g.restore()
  }
  g.restore()
- let m=mat(0xffffff),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;m.map=map;m.roughness=state.f===3?.27:.65
+ let m=mat(0xffffff),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;m.map=map;m.roughness=state.f===3?.25:state.f===1?.45:.62;if(fine){m.bumpMap=map;m.bumpScale=.004}
  if(!renderer.isWebGLRenderer)m.userData.pixels=g.getImageData(0,0,N,N).data
  return m
 }
+
 

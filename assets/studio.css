@@ -182,3 +182,8 @@ body:has(main.outside) #angle{display:flex}
 #libraryBox button,#libraryBox select{display:inline-flex;margin:4px 2px;font-size:13px}
 #libraryBox small{display:block}
 #options #resultNote{white-space:pre-line;max-height:24dvh;overflow:auto}
+
+#qualityMode{width:145px}
+#choices{max-width:96vw;gap:4px}
+#choices button{padding:6px 10px;min-width:42px}
+#choices #cycleStyle{min-width:105px!important}
