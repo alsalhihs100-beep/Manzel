@@ -8,6 +8,9 @@
   rail.append(b)
   return b
  }
+ const smart=make("smartRoom","الذكاء الاصطناعي","M10 3Q10 11 2 12Q10 12 10 21Q11 12 19 12Q11 11 10 3ZM19 2v6M16 5h6M19 16v5M16.5 18.5h5")
+ smart.title="الذكاء الاصطناعي";smart.onclick=()=>{endTouch();roomLabel.value="";roomPrompt.showModal();roomLabel.focus()}
+ const rewind=make("rewindRoom","تراجع","M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12");rewind.onclick=()=>{endTouch();undo.click()}
  make(front,'الواجهة',icons.cube)
  make(model,'كشف السقف','M3 10 12 4l9 6v10H3zM9 20v-7h6v7M2 6l10-5 10 5')
  make(walk,'التجول',icons.foot)

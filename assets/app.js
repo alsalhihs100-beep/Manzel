@@ -53,7 +53,7 @@ function draw(){
  syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  document.body.classList.toggle("walking",mode===walk);angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
- if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
+ if(mode===walk){camera.fov=2*Math.atan(Math.tan(77*Math.PI/360)/zoom)*180/Math.PI;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
  else if(exterior){streetCamera();camera.clearViewOffset()}
  else if(isStack()){
   camera.fov=42
@@ -81,8 +81,9 @@ plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(.8333)
 let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
+ if(pts.size===2&&mode===walk){let old=gap();pts.set(e.pointerId,e);if(old>5)zoom=Math.max(.68,Math.min(3,zoom*gap()/old));requestDraw();return}
  if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
- const sensitivity=mode===walk?2.25/view.clientHeight:.008; yaw-=(e.x-p.x)*sensitivity;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*(mode===walk?sensitivity:.007)));pts.set(e.pointerId,e);requestDraw()}
+ const sensitivity=mode===walk?2.25/zoom/view.clientHeight:.008; yaw-=(e.x-p.x)*sensitivity;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*(mode===walk?sensitivity:.007)));pts.set(e.pointerId,e);requestDraw()}
 view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
 function move(a,b){
  const x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale

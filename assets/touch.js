@@ -42,6 +42,7 @@ function walkTap(e){
  const start=view.onpointerdown,movePointer=view.onpointermove,finish=view.onpointerup
  let hold=null
  view.onpointerdown=e=>{
+  if(hold?.active&&pts.size){state=JSON.parse(hold.before);hold=null;build(true)}
   start(e)
   if(mode!==walk||pts.size!==1||add>=0){hold=null;return}
   const {part}=hit(e)

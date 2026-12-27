@@ -137,3 +137,12 @@ body.empty #welcome{position:fixed;inset:0;display:flex;align-items:center;justi
 #welcome>svg{width:77px;height:77px;color:#a37a44;stroke-width:1.9}
 #welcome h1{font-size:42px;margin:10px 0 42px}
 #startPlan{background:#193e36;color:#fff9ed;border-radius:18px;padding:17px 32px;min-width:212px;font-size:18px;box-shadow:0 10px 24px #40332220}
+body:not(.walking) nav :is(#smartRoom,#rewindRoom){display:none}
+body.walking:not(.radial) nav{grid-template-rows:repeat(5,46px)}
+.walking #smartRoom{grid-area:5/2}.walking #rewindRoom{grid-area:5/1}
+body.walking nav #smartRoom{background:linear-gradient(140deg,#204d44dd,#196f64aa);color:#fff3ce;border-color:#ffe6a8}
+#roomPrompt{width:min(310px,88vw);background:#fffaf2}
+#roomForm label{font-size:21px;font-weight:bold}
+#roomLabel{display:block;margin-top:18px;width:100%;font-size:18px}
+#roomForm .row{margin-bottom:0}#roomForm button{flex:1;font-size:20px}
+@media(max-height:510px){body.walking:not(.radial) nav{grid-template-rows:repeat(5,44px);gap:3px}.walking #stick{left:72px}}
