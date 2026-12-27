@@ -2,8 +2,8 @@ const $=id=>document.getElementById(id),floorColors=[0xe0d4bf,0xc59666,0xb0b1af,
 let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add=-1,first=null,timer,cache=new Map(),ready=false,activePiece=-1
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
-function furnish(){return [item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
-function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:0,f:0,w:plan.w,h:3,show:true}}
+function furnish(){return [item(1,8,1.7),item(4,10.35,2),item(5,6.7,1),item(7,8.8,7.45),item(2,8.4,5.9),item(6,8.4,5.1),item(6,8.4,6.7,180),item(5,10.3,5),item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
+function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:1,f:0,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
 function activate(id){key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
@@ -76,7 +76,7 @@ for(let j=0;j<roundGeo.attributes.position.count;j++){
 function decorate(h,w,d){
  if(state.show)state.items.forEach((o,id)=>piece(o,id))
  if(mode===walk){
- let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
+ garden(w,d,h);let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
  for(let [_,x,z] of plan.rooms){for(let a of [-.73,.73]){let b=mesh(tube,light,(x+a)*scale,h-.018,(z-.55)*scale);b.scale.set(.17,.032,.17)}}
  const l=new T.PointLight(0xffdfb2,state.light===2?6:2,8);world.add(l);l.userData.follow=true
  }
@@ -145,7 +145,7 @@ function ui(){
  h+='<p>المس نقطتين على الأرضية لبناء جدار. المس جدارًا لتعرف طوله أو تحذفه إذا كان مضافًا.</p>'
  if(first)h+=button('إلغاء نقطة البداية','selectTab(3)')
  if(side>=0)h+='<div class="line">طول الجدار '+wallsMeasure(side).toFixed(2)+' م'+(side>=plan.walls.length?button('حذف','deleteWall()'):'')+'</div>'
- h+=range('ارتفاع الجدران',state.h,2.3,5,'save(()=>state.h=+this.value)')+'<div class="choose">'+button('المقاسات','options.showModal()')+button('مقارنة بالصورة','comparePlan()')+'</div><p>القياسات تقريبية. عرض البيت يضبط مقياس المخطط كله. تُحفظ اختياراتك في هذا المتصفح.</p>'
+ h+=range('ارتفاع الجدران',state.h,2.3,5,'save(()=>state.h=+this.value)')+'<div class="choose">'+button('المقاسات','config.click()')+(plan===samplePlan?'':button('مقارنة بالصورة','comparePlan()'))+'</div><p>القياسات تقريبية. عرض البيت يضبط مقياس المخطط كله. تُحفظ اختياراتك في هذا المتصفح.</p>'
  }
  catalog.innerHTML=h
 }
@@ -158,7 +158,7 @@ function removeItem(){save(()=>{state.items.splice(selected,1);selected=-1})}
 function winType(i){windowType=i;placingWindow=true;if(state.windows[currentWin])updateWin('type',i);else{ui();say('المس الجدار لوضع الطاقه')}}
 function removeWin(){save(()=>{state.windows.splice(currentWin,1);currentWin=side=-1})}
 function deleteWall(){save(()=>{state.extra.splice(side-plan.walls.length,1);state.windows=state.windows.filter(f=>f.i!==side);for(let f of state.windows)if(f.i>side)f.i--;delete state.paint[side];for(let i=side+1;i<=allWalls().length;i++){if(state.paint[i]){state.paint[i-1]=state.paint[i];delete state.paint[i]}}side=-1})}
-design.onclick=()=>{if(mode!==model)change(model);if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.34;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
+design.onclick=()=>{samples.hidden=true;if(mode!==model)change(model);if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.0;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
 closePanel.onclick=()=>{switchMode();build()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function hit(e){
@@ -222,7 +222,7 @@ function comparePlan(){
 
 document.body.insertAdjacentHTML('beforeend','<dialog id="compare" class="large"><div class="title">مطابقة الجدران<button onclick="compare.close()">×</button></div><canvas id="overlay"></canvas><p>الأصفر محور الجدار في المجسّم، والأخضر إضافاتك. راجع الفتحات قبل اعتماد المقاسات.</p></dialog>')
 
-activate('sample');change(model)
+activate('villa3');change(model,true)
 function bakedFloor(w,d){
  const base=tile(),c=document.createElement('canvas'),N=renderer.isWebGLRenderer?1536:768
  c.width=c.height=N;let g=c.getContext('2d'),sx=N/w,sy=N/d

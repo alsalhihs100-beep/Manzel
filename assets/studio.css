@@ -34,3 +34,16 @@ dialog{max-height:92dvh;overflow:auto}dialog .row{flex-wrap:wrap;gap:4px}dialog 
 @media(max-width:360px){header button{padding:10px 6px}#upload svg{display:none}#tools{left:4px}.bar{right:4px}.bar button{padding:7px}}
 main.outside[data-light="1"]{background:linear-gradient(#969abe,#ffd7a4 48%,#c3a587 49%,#ecdbc8)}
 main.outside[data-light="2"]{background:linear-gradient(#101933,#576584 48%,#353c4c 49%,#222738)}
+body,header,nav{background:#faf7f1;color:#312b26}
+.brand svg,nav button{color:#554432}
+header button{background:#ece6dc}header .primary,nav .on,nav button:hover,.edit #design{background:#006e64;color:white}
+nav{padding:5px 8px;gap:3px}nav button{font-size:12px;padding:9px 0;min-width:0}
+#hint{display:none}#skyTime,#samples{position:absolute;z-index:2;left:50%;transform:translateX(-50%);background:#30251dbb;color:white;border-radius:30px;display:flex;align-items:center;padding:10px 16px;gap:10px;bottom:70px;font-size:13px}
+#daylight{accent-color:#ffe0a9;width:145px}.edit #skyTime{display:none}
+#samples{bottom:0;width:min(100%,530px);display:block;background:#fffbf3;color:#423426;padding:16px;box-shadow:0 0 25px #25191138}
+#samples>button{display:inline;padding:4px 14px;margin-right:20px}
+#samples div{display:flex;overflow:auto}#samples div button{flex-direction:column;padding:9px 6px;background:none;font-size:12px;flex:1}
+#samples i{display:block;width:52px;height:52px;border-radius:50%;background-image:radial-gradient(circle at 30% 23%,#fffa,transparent 28%,#0003 60%,#000a),url(atlas.webp);background-size:100%,200%;background-blend-mode:normal,multiply;box-shadow:0 5px 7px #37291044}
+main.tour[data-light="2"]{background:linear-gradient(#1f2845,#635c66)!important}
+.outside aside{background:#241e1980;color:white;padding:10px 14px;border-radius:16px}.outside small{color:#fff}
+#steps{bottom:14px}#steps button{padding:10px}main.tour .bar{bottom:75px}

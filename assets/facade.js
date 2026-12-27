@@ -39,13 +39,11 @@ function facade(shape,w,d,h){
   for(let o of frames){
    let W=Math.min(o.w,L-.12),pos=Math.max(.06+W/2,Math.min(L-.06-W/2,o.pos*L)),lo=o.type===3?.15:Math.min(o.sill,h-1),H=Math.min(o.h,h-.23-lo)
    if(W<=0)continue
-   slab(pos,lo+H/2,-.086,W,H,.012,pane)
    slab(pos,lo-.035,gap+.048,W+.28,.07,.21,plinth)
    slab(pos,lo+H+.016,gap+.145,W+.12,.014,.025,warm)
    if(W>1.5)for(let j=1;j<Math.ceil(W/1.12);j++)slab(pos-W/2+j*W/Math.ceil(W/1.12),lo+H/2,gap+.006,.034,H,.055,frame)
    slab(pos,lo+H+.07,gap+.05,W+.25,.09,.27,frame)
    for(let side of [-1,1])slab(pos+side*(W/2+.07),lo+H/2,gap+.022,.116,H+.2,.105,plinth)
-   slab(pos,lo+H*.77,-.068,W,H*.34,.009,surface('#6a858c'))
    if(W>2.25)for(let j=0;j<6;j++)slab(pos-W/2-.18-j*.094,1.5,gap+.055,.055,Math.min(h-.08,2.92),.088,oak)
   }
   if(L>2.8)for(let p of [.34,L-.34]){

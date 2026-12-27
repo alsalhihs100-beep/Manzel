@@ -1,6 +1,6 @@
 const icons={cube:"M12 2 22 7.5V17L12 22 2 17V7.5ZM2 7.5 12 13 22 7.5M12 13V22",foot:"M14 4a1.6 1.6 0 1 0 .01 0M6 13l2-4 4-1 3 5 4 1M12 8l-2 7-5 6M10 15l5 2 1 5",plan:"M3 3H21V21H3ZM11 3V10M11 15V21M11 12H21M3 14H7",up:"M12 16V3M6 9l6-6 6 6M3 15v6h18v-6",plus:"M4 12H20M12 4V20",minus:"M4 12H20",reset:"M4 4V10H10M4 10a8 8 0 1 1 1 7",settings:"M3 7H8M12 7H21M3 17H13M17 17H21M8 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",full:"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"}
 document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><path d="'+icons[b.dataset.i]+'"/></svg>'))
-const samplePlan={w:6,d:5,floor:[[0,0],[6,0],[6,5],[0,5]],walls:[[0,.1,6,.1],[.1,0,.1,5],[5.9,0,5.9,5],[0,4.9,2.5,4.9],[3.5,4.9,6,4.9]],doors:[[2.5,4.9,3.5,4.9]],rooms:[['غرفة تجريبية',3,4.45]]}
+const samplePlan={w:6,d:5,floor:[[0,0],[6,0],[6,5],[0,5]],walls:[[0,.1,6,.1],[.1,0,.1,5],[5.9,0,5.9,5],[0,4.9,2.5,4.9],[3.5,4.9,6,4.9]],doors:[[2.5,4.9,3.5,4.9]],rooms:[['فيلا تجريبية',3,4.45]]}
 const T=THREE,renderer=view.getContext("webgl2",{alpha:true,antialias:true})?new T.WebGLRenderer({canvas:view,alpha:true,antialias:true}):software(),camera=new T.PerspectiveCamera(38,1,.025,600),scene=new T.Scene(),world=new T.Group()
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(world,new T.HemisphereLight(0xfff9ee,0xe5dfd5,2.05))
@@ -31,26 +31,26 @@ function build(keep=false){
  }else{construct([x,z,u,v],h,thick)}
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
- if(exterior)facade(shape,w,d,h);else{addStairs();decorate(h,w,d)}
- let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
+ if(exterior){facade(shape,w,d,h);garden(w,d,h);if(state.show)state.items.forEach((o,i)=>piece(o,i))}else{addStairs();decorate(h,w,d)}
+ let ground=mesh(groundGeo,groundMat,0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
  if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=state.calibrated?' · مقياس معاير':' · تقديري'}
- notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
+ notice.textContent=plan===samplePlan?'فيلا تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
  places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label.replace(/([0-9.]+) م²/,(_,a)=>(a*scale*scale).toFixed(1)+" م²")+'</option>').join('')
- if(keep){places.value=room;draw()}else reset()
+ daylight.value=state.light;if(plan===samplePlan)nameTag.textContent="فيلا النخيل";if(keep){places.value=room;draw()}else reset()
 }
 function draw(){
  let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
- else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:2.36):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
+ else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:1.98):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),0,w,h)}
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
-function reset(){zoom=1;camera.clearViewOffset();yaw=exterior?-.51:.38;tilt=exterior?.275:1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){zoom=exterior?1.09:1;camera.clearViewOffset();yaw=exterior?-.23:.24;tilt=exterior?.055:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
 shellView.onclick=()=>change(model,!exterior)
-function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=plan===samplePlan||m!==model;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
+function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
@@ -111,10 +111,10 @@ file.onchange=async()=>{
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
  plan=p;activate(fingerprint(pixels(im)))
- if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,!!plan.facades);say(plan.facades?'تم البناء · اضغط كشف السقف لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
+ if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);say(plan.facades?'تم البناء · اضغط الداخل لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
  }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
 }
-sample.onclick=()=>{plan=samplePlan;activate('sample');sheet.src='demo.svg';heightM.value=3;syncInputs();nameTag.textContent='غرفة تجريبية';options.close();change(model)}
+sample.onclick=()=>{plan=samplePlan;activate('villa3');sheet.removeAttribute('src');heightM.value=3;syncInputs();nameTag.textContent='فيلا تجريبية';options.close();change(model,true)}
 function software(){
  const ctx=view.getContext('2d')
  return {shadowMap:{},setPixelRatio(){},getPixelRatio(){return 1},setSize(w,h){view.width=w;view.height=h},render(scene,cam){
