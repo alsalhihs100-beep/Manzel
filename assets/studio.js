@@ -88,6 +88,7 @@ function decorate(h,w,d){
  }
 }
 function piece(o,id){
+ if(id>=0&&typeof importedPiece==="function"&&importedPiece(o,id))return
  const {x,z,t,c}=o,r=o.r*Math.PI/180,s=o.size*scale,C=Math.cos(r),S=Math.sin(r),fabric=surface(c,2),oak=surface(c,0),dark=surface('#44362a'),linen=surface('#fffaf2',2),brass=surface('#af8752'),white=surface('#f9f6ed'),black=surface('#25292c')
  function b(X,Y,Z,W,H,D,M,G=boxGeo,R=0){let obj=mesh(G,M,(x*scale+(X*C+Z*S)*s),Y*s,z*scale+(Z*C-X*S)*s);obj.scale.set(W*s,H*s,D*s);obj.rotation.y=r+R;obj.userData.item=id;return obj}
  function legs(w,d,h){for(let X of [-w,w])for(let Z of [-d,d])b(X,h/2,Z,.055,h,.055,dark,tube)}

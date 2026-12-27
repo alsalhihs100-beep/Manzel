@@ -20,7 +20,7 @@ function build(keep=false){
  renderer.shadowMap.autoUpdate=mode!==walk
  renderer.shadowMap.needsUpdate=true
  let room=places.value;startScene()
- for(let b of world.children){if(!b.isMesh)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
+ for(let b of world.children){if(!b.isMesh||b.userData.imported)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  deck=[];world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
  const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
  world.position.set(-w/2,0,-d/2)

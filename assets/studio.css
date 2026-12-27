@@ -178,3 +178,7 @@ body:has(main.outside) nav{top:50%;transform:translateY(-50%);max-height:92dvh}
 body:has(main.outside) nav :is(#model,#walk){display:flex}
 body:has(main.outside) #angle{display:flex}
 #options .row button{font-size:13px}
+#libraryBox{background:#f3efe7;border-radius:14px;padding:12px;line-height:1.8}
+#libraryBox button,#libraryBox select{display:inline-flex;margin:4px 2px;font-size:13px}
+#libraryBox small{display:block}
+#options #resultNote{white-space:pre-line;max-height:24dvh;overflow:auto}
