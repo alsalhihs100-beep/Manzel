@@ -7,7 +7,7 @@ scene.add(world,new T.HemisphereLight(0xfff9ee,0xe5dfd5,2.05))
 const sun=new T.DirectionalLight(0xfff4db,2.15)
 sun.position.set(-7,15,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:45});sun.shadow.normalBias=.018;sun.shadow.bias=-.0002;scene.add(sun)
 let plan=null,mode=model,yaw=.38,tilt=1.01,zoom=1,px,pz,scale=1,roof
-function mat(color){return new T.MeshStandardMaterial({color})}
+function mat(color){return new T.MeshStandardMaterial({color,envMapIntensity:.32})}
 const wall=mat(0xeeeae2),edge=mat(0x475552),wood=mat(0x95643f),trim=mat(0xb19b80),stone=mat(0xd5cab9),boxGeo=new T.BoxGeometry()
 function mesh(g,m,x,y,z){let a=new T.Mesh(g,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;world.add(a);return a}
 function box(x,y,z,w,h,d,m,a=0){let b=mesh(boxGeo,m,x,y,z);b.scale.set(w,h,d);b.rotation.y=a;return b}
