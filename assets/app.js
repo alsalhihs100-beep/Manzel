@@ -11,7 +11,14 @@ function mat(color){return new T.MeshStandardMaterial({color})}
 const wall=mat(0xeeeae2),edge=mat(0x475552),wood=mat(0x95643f),trim=mat(0xb19b80),stone=mat(0xd5cab9),boxGeo=new T.BoxGeometry()
 function mesh(g,m,x,y,z){let a=new T.Mesh(g,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;world.add(a);return a}
 function box(x,y,z,w,h,d,m,a=0){let b=mesh(boxGeo,m,x,y,z);b.scale.set(w,h,d);b.rotation.y=a;return b}
+let pendingFrame=0,refreshThumb=true
+function requestDraw(){
+ if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;draw()})
+}
 function build(keep=false){
+ refreshThumb=true
+ renderer.shadowMap.autoUpdate=mode!==walk
+ renderer.shadowMap.needsUpdate=true
  let room=places.value;startScene()
  for(let b of world.children){if(!b.isMesh)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  deck=[];world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
@@ -41,6 +48,7 @@ function build(keep=false){
  daylight.value=state.light;if(plan===samplePlan)nameTag.textContent="فيلا النخيل";if(keep){places.value=room;draw()}else reset()
 }
 function draw(){
+ if(pendingFrame){cancelAnimationFrame(pendingFrame);pendingFrame=0}
  syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  document.body.classList.toggle("walking",mode===walk);angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
@@ -73,11 +81,21 @@ let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-
 view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
  if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
- yaw-=(e.x-p.x)*.008;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*.007));pts.set(e.pointerId,e);draw()}
+ const sensitivity=mode===walk?2.25/view.clientHeight:.008; yaw-=(e.x-p.x)*sensitivity;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*(mode===walk?sensitivity:.007)));pts.set(e.pointerId,e);requestDraw()}
 view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
-function move(a,b){let x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
- if(allWalls().some(([u,v,i,j])=>{let t=Math.max(0,Math.min(1,((x-u)*(i-u)+(z-v)*(j-v))/((i-u)**2+(j-v)**2)));return Math.hypot(x-u-t*(i-u),z-v-t*(j-v))<(plan.thick||.2)/2+.13/scale}))return
- if(inside(x,z)){px=x;pz=z;draw()}}
+function move(a,b){
+ const x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
+ const radius=(plan.thick||.2)/2+.13/scale
+ const open=(u,v)=>inside(u,v)&&!allWalls().some(([p,q,r,s])=>{
+  const dx=r-p,dz=s-q,t=Math.max(0,Math.min(1,((u-p)*dx+(v-q)*dz)/(dx*dx+dz*dz||1)))
+  return (u-p-t*dx)**2+(v-q-t*dz)**2<radius*radius
+ })
+ if(open(x,z)){px=x;pz=z}
+ else if(x!==px&&open(x,pz))px=x
+ else if(z!==pz&&open(px,z))pz=z
+ else return
+ draw()
+}
 for(let b of steps.children){let id;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);let tick=()=>move(...b.dataset.m.split(',').map(Number));tick();id=setInterval(tick,110)};b.onlostpointercapture=()=>clearInterval(id)}
 onresize=draw
 function analyze(im){

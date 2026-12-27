@@ -29,7 +29,7 @@ function syncLayout(){
  document.body.classList.toggle('stack',isStack())
  document.body.classList.toggle('radial',radial());document.body.classList.toggle('placing',mode===walk&&add>=0)
  lift.hidden=!isStack();orbit.hidden=doneItem.hidden=!radial()
- shots.hidden=!exterior;dial.hidden=!panel.hidden||isStack()
+ shots.hidden=!exterior;dial.hidden=mode===walk||!panel.hidden||isStack()
  dial.style.setProperty('--time',[-62,0,62][state.light]+'deg')
 }
 function updateShowcase(){
@@ -38,7 +38,8 @@ function updateShowcase(){
   orbit.style.left=Math.min(view.clientWidth-132,Math.max(132,(p.x+1)*view.clientWidth/2))+'px'
   orbit.style.top=Math.max(168,Math.min(view.clientHeight-76,(1-p.y)*view.clientHeight/2))+'px'
  }
- if(panel.hidden){
+ if(panel.hidden&&refreshThumb){
+  refreshThumb=false
   const c=exterior?entryShot:mode===walk?roomShot:houseShot
   const sw=Math.min(view.width,view.height*1.25),sh=sw*.8
   if(sw>0)c.getContext('2d').drawImage(view,(view.width-sw)/2,(view.height-sh)/2,sw,sh,0,0,120,96)

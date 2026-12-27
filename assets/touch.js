@@ -47,7 +47,7 @@ function walkTap(e){
   const {part}=hit(e)
   if(part==null)return
   let o=state.items[part]
-  hold={id:part,x:e.clientX,y:e.clientY,ox:o.x,oz:o.z,dist:Math.max(.5,Math.hypot(px-o.x,pz-o.z)),before:JSON.stringify(state)}
+  hold={meshes:world.children.filter(m=>m.userData.item===part),id:part,x:e.clientX,y:e.clientY,ox:o.x,oz:o.z,dist:Math.max(.5,Math.hypot(px-o.x,pz-o.z)),before:JSON.stringify(state)}
  }
  view.onpointermove=e=>{
   if(!hold||mode!==walk)return movePointer(e)
@@ -58,8 +58,8 @@ function walkTap(e){
   let x=hold.ox+factor*(dx*Math.cos(yaw)-dy*Math.sin(yaw)),z=hold.oz+factor*(dx*Math.sin(yaw)+dy*Math.cos(yaw))
   if(!validSpot(x,z))return
   let o=state.items[selected]
-  for(const m of world.children)if(m.userData.item===selected){m.position.x+=(x-o.x)*scale;m.position.z+=(z-o.z)*scale}
-  Object.assign(o,{x,z});draw()
+  for(const m of hold.meshes){m.position.x+=(x-o.x)*scale;m.position.z+=(z-o.z)*scale}
+  Object.assign(o,{x,z});requestDraw()
  }
  view.onpointerup=view.onpointercancel=e=>{
   if(hold?.active){

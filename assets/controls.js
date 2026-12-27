@@ -32,11 +32,16 @@
   dx=x/len;dy=y/len
   stick.lastChild.style.transform='translate('+dx*radius+'px,'+dy*radius+'px)'
  }
+ let vx=0,vy=0
  function tick(now){
   if(pid===null)return
   const dt=Math.max(0,Math.min(.055,(now-last)/1000));last=now
   if(Math.hypot(dx,dy)>.09){
-   if(mode===walk)move(dx*dt*9,-dy*dt*9)
+   if(mode===walk){
+    const blend=1-Math.exp(-dt*21),gain=Math.pow(Math.hypot(dx,dy),.45)
+    vx+=(dx*gain-vx)*blend;vy+=(dy*gain-vy)*blend
+    move(vx*dt*9,-vy*dt*9)
+   }
    else{
     yaw+=dx*dt*1.65
     
@@ -48,7 +53,7 @@
  }
  function stop(e){
   if(e?.pointerId!=null&&pid!==e.pointerId)return
-  cancelAnimationFrame(frameId);pid=null;dx=dy=0;stick.lastChild.style.transform=''
+  cancelAnimationFrame(frameId);pid=null;vx=vy=dx=dy=0;stick.lastChild.style.transform=''
  }
  stick.onpointerdown=e=>{
   if(pid!==null)return
