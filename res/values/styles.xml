@@ -1,0 +1,7 @@
+<resources><style name="ThemeManzel" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:windowLightStatusBar">true</item>
+<item name="android:statusBarColor">#ffffff</item>
+<item name="android:navigationBarColor">#153c36</item>
+<item name="android:colorAccent">#116958</item>
+<item name="android:fontFamily">sans</item>
+</style></resources>

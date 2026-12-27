@@ -1,0 +1,35 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check scripts
+        run: |
+          node --check assets/app.js
+          node --check assets/studio.js
+      - name: Install SDK if missing
+        run: |
+          if ! test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! test -f "$ANDROID_HOME/platforms/android-35/android.jar"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Build and verify test APK
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Manzel-test
+          path: build/Manzel.apk
+          if-no-files-found: error

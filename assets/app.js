@@ -1,0 +1,167 @@
+const icons={cube:"M12 2 22 7.5V17L12 22 2 17V7.5ZM2 7.5 12 13 22 7.5M12 13V22",foot:"M14 4a1.6 1.6 0 1 0 .01 0M6 13l2-4 4-1 3 5 4 1M12 8l-2 7-5 6M10 15l5 2 1 5",plan:"M3 3H21V21H3ZM11 3V10M11 15V21M11 12H21M3 14H7",up:"M12 16V3M6 9l6-6 6 6M3 15v6h18v-6",plus:"M4 12H20M12 4V20",minus:"M4 12H20",reset:"M4 4V10H10M4 10a8 8 0 1 1 1 7",settings:"M3 7H8M12 7H21M3 17H13M17 17H21M8 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",full:"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"}
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><path d="'+icons[b.dataset.i]+'"/></svg>'))
+const samplePlan={w:6,d:5,floor:[[0,0],[6,0],[6,5],[0,5]],walls:[[0,.1,6,.1],[.1,0,.1,5],[5.9,0,5.9,5],[0,4.9,2.5,4.9],[3.5,4.9,6,4.9]],doors:[[2.5,4.9,3.5,4.9]],rooms:[['غرفة تجريبية',3,4.45]]}
+const T=THREE,renderer=view.getContext("webgl2",{alpha:true,antialias:true})?new T.WebGLRenderer({canvas:view,alpha:true,antialias:true}):software(),camera=new T.PerspectiveCamera(38,1,.025,600),scene=new T.Scene(),world=new T.Group()
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+scene.add(world,new T.HemisphereLight(0xfff9ee,0xe5dfd5,2.05))
+const sun=new T.DirectionalLight(0xfff4db,2.15)
+sun.position.set(-7,15,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:45});sun.shadow.normalBias=.018;sun.shadow.bias=-.0002;scene.add(sun)
+let plan=samplePlan,mode=model,yaw=.38,tilt=1.01,zoom=1,px,pz,scale=1,roof
+function mat(color){return new T.MeshStandardMaterial({color})}
+const wall=mat(0xeeeae2),edge=mat(0x475552),wood=mat(0x95643f),trim=mat(0xb19b80),stone=mat(0xd5cab9),boxGeo=new T.BoxGeometry()
+function mesh(g,m,x,y,z){let a=new T.Mesh(g,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;world.add(a);return a}
+function box(x,y,z,w,h,d,m,a=0){let b=mesh(boxGeo,m,x,y,z);b.scale.set(w,h,d);b.rotation.y=a;return b}
+function build(keep=false){
+ let room=places.value;startScene()
+ for(let b of world.children){if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
+ world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
+ world.position.set(-w/2,0,-d/2)
+ let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
+ let slab=mesh(new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false}),bakedFloor(w,d),0,-.19,0);let uv=slab.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/w,1+uv.getY(j)/d);slab.userData.floor=true;slab.rotation.x=-Math.PI/2
+ roof=mesh(new T.ShapeGeometry(shape),wall,0,h,0);roof.rotation.x=-Math.PI/2;roof.castShadow=true;wall.side=T.DoubleSide
+ function segment([x,z,u,v],door){
+ let a=Math.atan2(z-v,u-x),l=Math.hypot(u-x,v-z)*scale,x0=(x+u)*scale/2,z0=(z+v)*scale/2
+ function strip(y,L,H,D,m){box(x0,y,z0,L,H,D,m,a)}
+ let thick=(plan.thick||.2)*scale
+ if(door){
+ for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,wood,a)
+ strip(2.15,l,.075,thick+.045,wood)
+ if(mode===walk)strip((h+2.18)/2,l,h-2.18,thick,wall)
+ }else{construct([x,z,u,v],h,thick)}
+ }
+ allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
+ decorate(h,w,d)
+ let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
+ sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
+ notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'قراءة آلية تجريبية للجدران المستقيمة. راجع العرض والفتحات مع الصورة الأصلية. الأرضية مستطيلة تقريبية.'
+ places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')
+ if(keep){places.value=room;draw()}else reset()
+}
+function draw(){
+ let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
+ if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
+ camera.aspect=w/h;roof.visible=mode===walk
+ if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
+ else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*2.35*Math.max(1.09,1.01/camera.aspect)/zoom
+ camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),w<=720?-12:38,w,h)}
+ for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
+}
+function reset(){zoom=1;camera.clearViewOffset();yaw=.38;tilt=1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function change(m){mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
+ sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
+ sheet.style.transform='';build()}
+for(let b of [model,walk,flat])b.onclick=()=>change(b)
+places.onchange=reset;home.onclick=()=>{sheet.style.transform='';reset()}
+config.onclick=()=>options.showModal();params.onsubmit=e=>{e.preventDefault();options.close();recordSettings();build()}
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>fail('المتصفح لا يدعم ملء الشاشة'))
+function zoomBy(k){zoom=Math.max(.55,Math.min(5,zoom*k));if(mode===flat)sheet.style.transform='scale('+zoom+')';else draw()}
+plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(.8333)
+let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
+view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
+ if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
+ yaw-=(e.x-p.x)*.008;tilt=Math.max(mode===walk?-1.3:.09,Math.min(1.53,tilt+(e.y-p.y)*.007));pts.set(e.pointerId,e);draw()}
+view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
+function move(a,b){let x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
+ if(allWalls().some(([u,v,i,j])=>{let t=Math.max(0,Math.min(1,((x-u)*(i-u)+(z-v)*(j-v))/((i-u)**2+(j-v)**2)));return Math.hypot(x-u-t*(i-u),z-v-t*(j-v))<(plan.thick||.2)/2+.13/scale}))return
+ if(inside(x,z)){px=x;pz=z;draw()}}
+for(let b of steps.children){let id;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);let tick=()=>move(...b.dataset.m.split(',').map(Number));tick();id=setInterval(tick,110)};b.onlostpointercapture=()=>clearInterval(id)}
+onresize=draw
+function analyze(im){
+ let c=document.createElement('canvas'),k=768/Math.max(im.width,im.height),w=c.width=Math.round(im.width*k),h=c.height=Math.round(im.height*k),ctx=c.getContext('2d')
+ ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(im,0,0,w,h)
+ let data=ctx.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),sum=new Int32Array(w*h)
+ for(let i=0;i<w*h;i++){let j=i*4;mask[i]=data[j]+data[j+1]+data[j+2]<612;sum[i]=mask[i]+(i%w?sum[i-1]:0)+(i>=w?sum[i-w]:0)-(i>=w&&i%w?sum[i-w-1]:0)}
+ function avg(i,a,b){let l=i-b*w-a-1,r=i+b*w+a;return (sum[r]-sum[r-2*a-1]-sum[l+2*a+1]+sum[l])/((2*a+1)*(2*b+1))}
+ for(let y=13;y<h-13;y++)for(let x=13;x<w-13;x++){let i=x+y*w,n=tree,f=[mask[i],avg(i,2,2),avg(i,12,1),avg(i,1,12),avg(i,4,4)];while(typeof n!=='number')n=n[f[n[0]]<=n[1]?2:3];mask[i]=n}
+ let lines=[],doors=[]
+ for(let v of [0,1]){
+ let groups=[]
+ for(let y=3;y<(v?w:h)-3;y++){let a=-1
+ for(let x=0;x<(v?h:w);x++){
+ if(mask[v?x*w+y:y*w+x]&&x<(v?h:w)-1){if(a<0)a=x;continue}
+ if(a>=0&&x-a>8){let g=groups.find(g=>g.end===y-1&&Math.min(g.b,x)-Math.max(g.a,a)>.7*Math.max(x-a,g.b-g.a))
+ if(g){g.end=y;g.a=Math.min(a,g.a);g.b=Math.max(x,g.b)}else groups.push({a,b:x,start:y,end:y})}
+ a=-1}}
+ let valid=groups.filter(g=>g.end-g.start>=2&&g.end-g.start<32).map(g=>[g.a,(g.start+g.end)/2,g.b])
+ let seg=(a,y,b)=>v?[y,a,y,b]:[a,y,b,y]
+ for(let [a,y,b] of valid){lines.push(seg(a,y,b));let next=valid.filter(([u,z])=>Math.abs(z-y)<4&&u>b+12&&u<b+70).sort((p,q)=>p[0]-q[0])[0];if(next)doors.push(seg(b,y,next[0]))}
+ }
+ if(lines.length<4||lines.length>180)throw Error('اختر صورة واضحة من الأعلى بجدران سميكة على خلفية بيضاء.')
+ let xs=lines.flatMap(s=>[s[0],s[2]]),zs=lines.flatMap(s=>[s[1],s[3]]),x=Math.min(...xs),z=Math.min(...zs),W=Math.max(...xs)-x,D=Math.max(...zs)-z
+ if(Math.min(W,D)<90)throw Error('تعذر تمييز حدود البيت')
+ let convert=s=>s.map((n,i)=>(n-(i%2?z:x))*13/W),d=D*13/W
+ let walls=lines.map(convert),rooms=[]
+ for(let j of [.5,.25,.75])for(let i of [.5,.25,.75]){
+ let a=13*i,b=d*j;if(!walls.some(([x,z,u,v])=>a>x-.38&&a<u+.38&&b>z-.38&&b<v+.38))rooms.push(['نقطة '+(rooms.length+1),a,b])}
+ if(!rooms.length)throw Error('تعذر تحديد مساحة داخلية')
+ return {bounds:[x/k,z/k,W/13/k],w:13,d,walls,doors:doors.map(convert),rooms,floor:[[0,0],[13,0],[13,d],[0,d]]}
+}
+function fail(t){errorText.textContent=t;msg.showModal()}
+upload.onclick=()=>file.click()
+let url
+file.onchange=async()=>{
+ let f=file.files[0];if(!f)return
+ let src=URL.createObjectURL(f),im=new Image();im.src=src
+ try{await im.decode();let p=analyze(im)
+ let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
+ function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
+ plan=p;activate(fingerprint(pixels(im)))
+ if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model)
+ options.showModal()
+ }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
+}
+sample.onclick=()=>{plan=samplePlan;activate('sample');sheet.src='demo.svg';heightM.value=3;syncInputs();nameTag.textContent='غرفة تجريبية';options.close();change(model)}
+function software(){
+ const ctx=view.getContext('2d')
+ return {shadowMap:{},setPixelRatio(){},getPixelRatio(){return 1},setSize(w,h){view.width=w;view.height=h},render(scene,cam){
+ let w=view.width,h=view.height,img=ctx.createImageData(w,h),pixels=img.data,depth=new Float32Array(w*h)
+ cam.updateMatrixWorld();world.updateMatrixWorld(true)
+ let raw=null,isWall=false;let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+ function tri(a,b,c,rgb,tex){
+ let ax=a.x,ay=a.y,bx=b.x-ax,by=b.y-ay,cx=c.x-ax,cy=c.y-ay,det=bx*cy-by*cx;if(Math.abs(det)<.001)return
+ let x0=Math.max(0,Math.ceil(Math.min(ax,b.x,c.x))),x1=Math.min(w-1,Math.max(ax,b.x,c.x)),y0=Math.max(0,Math.ceil(Math.min(ay,b.y,c.y))),y1=Math.min(h-1,Math.max(ay,b.y,c.y))
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+ let u=((x-ax)*cy-(y-ay)*cx)/det,v=((y-ay)*bx-(x-ax)*by)/det,t=1-u-v;if(Math.min(t,u,v)<-1e-6)continue
+ let d=t*a.z+u*b.z+v*c.z,i=y*w+x;if(d<=depth[i])continue;depth[i]=d
+ let k=1
+ if(isWall){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d;k=.84+.19*V-.22*Math.exp(-V*21)-.12*Math.exp((V-1)*24)+.09*Math.sin(U*16)*Math.pow(V,4)}
+ if(raw){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d,j=4*((Math.abs(U*512)|0)%512+512*((Math.abs(V*512)|0)%512));k*=.45+.60*raw[j]/255}
+ if(tex){let X=(a.u*t+b.u*u+c.u*v)/d,Y=(a.v*t+b.v*u+c.v*v)/d,j=4*(Math.min(767,Math.max(0,Math.floor(X*768)))+768*Math.min(767,Math.max(0,Math.floor((1-Y)*768))));pixels[4*i]=tex[j]*rgb[0]/255;pixels[4*i+1]=tex[j+1]*rgb[1]/255;pixels[4*i+2]=tex[j+2]*rgb[2]/255;pixels[4*i+3]=255;continue}
+ pixels[4*i]=rgb[0]*k;pixels[4*i+1]=rgb[1]*k;pixels[4*i+2]=rgb[2]*k;pixels[4*i+3]=255
+ }}
+ for(let obj of world.children){
+ if(obj.material?.transparent||!obj.isMesh||!obj.visible||obj.material.isShadowMaterial)continue
+ raw=obj.material.userData.raw;isWall=obj.userData.wall!=null&&obj.scale.y>1&&obj.scale.x>.35;let g=obj.geometry===roundGeo&&mode!==walk?boxGeo:obj.geometry,pos=g.attributes.position,idx=g.index,m=new T.Matrix4().multiplyMatrices(vp,obj.matrixWorld),tex=obj.material.userData.pixels,col=obj.material.color.clone();col.convertLinearToSRGB()
+ for(let i=0;i<(idx?idx.count:pos.count);i+=3){
+ let ix=j=>idx?idx.getX(i+j):i+j,n=new T.Vector3().fromBufferAttribute(g.attributes.normal,ix(0)).transformDirection(obj.matrixWorld);if(g===boxGeo&&n.dot(new T.Vector3().subVectors(cam.position,new T.Vector3().setFromMatrixPosition(obj.matrixWorld)))<0)continue
+ let lum=.77+.21*n.y-.12*n.x+.07*n.z
+ if(obj===roof)lum=.94;if(obj.material.emissiveIntensity===1&&obj.material.emissive?.r>.4)lum=1.7;lum*=lighting();if(obj.material.isMeshBasicMaterial)lum=1
+ let rgb=[col.r,col.g,col.b].map(v=>v*255*lum)
+ let pts=[0,1,2].map(j=>{let k=ix(j),p=new T.Vector4(pos.getX(k),pos.getY(k),pos.getZ(k),1).applyMatrix4(m);return [p.x,p.y,p.w,g.attributes.uv.getX(k),g.attributes.uv.getY(k)]}),out=[]
+ for(let j=0;j<3;j++){let p=pts[j],q=pts[(j+1)%3];if(p[2]>=.03)out.push(p);if((p[2]>=.03)!=(q[2]>=.03))out.push(p.map((a,k)=>a+(q[k]-a)*(.03-p[2])/(q[2]-p[2])))}
+ let s=out.map(([x,y,z,u,v])=>({x:(1+x/z)*w/2,y:(1-y/z)*h/2,z:1/z,u:u/z,v:v/z}))
+ for(let j=2;j<s.length;j++)tri(s[0],s[j-1],s[j],rgb,tex)
+ }}
+ let step=Math.max(2,Math.round(w/170))
+ const jumps=[1,w,step,w*step,step*3,w*step*3,step*(w+1),step*(w-1)]
+ for(let i=step*w*3;i<depth.length-step*w*3;i++){
+ let z=depth[i];if(!z)continue
+ let ao=0
+ for(let j=0;j<8;j++){
+ let q=depth[i+jumps[j]],r=depth[i-jumps[j]],dz=(q+r-z*2)/(z*z)
+ if(dz>.001&&q>0&&r>0)ao+=Math.min(1,dz*38)/(1+dz*2.4)
+ }
+ let x=(i%w)/w-.5,y=i/(w*h)-.5,k=(1-.063*ao)*(1-.32*(x*x+y*y))
+ pixels[i*4]*=k;pixels[i*4+1]*=k;pixels[i*4+2]*=k
+ }
+ ctx.putImageData(img,0,0)
+ }}
+}
+window.backManzel=()=>{
+ const dialog=document.querySelector('dialog[open]')
+ if(dialog){dialog.close();return true}
+ if(!panel.hidden){closePanel.click();return true}
+ if(mode!==model){change(model);return true}
+ return false
+}
