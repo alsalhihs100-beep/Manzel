@@ -1,0 +1,84 @@
+let exterior=false
+function facadeMode(on){
+ exterior=on
+ document.querySelector('main').classList.toggle('outside',on)
+ shellView.classList.toggle('active',on)
+ shellView.textContent=on?'كشف السقف':'الواجهة'
+}
+function addStairs(){
+ for(let {box:[a,b,c,d],count:n} of plan.stairs||[]){
+  let step=(c-a)*scale/n,depth=(d-b)*scale,up=Math.min(.175,Number(heightM.value)*.83/n)
+  for(let i=0;i<n;i++){
+   let x=c*scale-(i+.5)*step,y=(i+1)*up,z=(b+d)*scale/2
+   box(x,y/2,z,step+.003,y,depth,stone)
+   box(x,y,z,step+.02,.04,depth,surface('#b39979',0))
+   box(x+step/2,y-.016,z,.018,.03,depth,surface('#725b40'))
+  }
+ }
+}
+function facade(shape,w,d,h){
+ let frame=surface('#36383b'),ivory=surface('#f7f0de'),plinth=surface('#ad9982',3),oak=surface('#9e6947',0),gold=surface('#ce9a55'),pane=surface('#455e65'),warm=surface('#ffde99')
+ warm.emissive.set('#ffdba0');warm.emissiveIntensity=1.3
+ function roofLayer(y,height,m,pad){
+  let g=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:pad>0,bevelSegments:1,bevelSize:pad,bevelThickness:.012})
+  let r=mesh(g,m,0,y,0);r.rotation.x=-Math.PI/2
+ }
+ roofLayer(h,.09,frame,.085);roofLayer(h+.09,.32,ivory,.14);roofLayer(h+.41,.06,plinth,.16)
+ function along(seg,sign){
+  let [x,z,u,v]=seg.map(j=>j*scale),L=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x),dx=(u-x)/L,dz=(v-z)/L
+  return {L,slab:(at,y,out,W,H,D,m)=>box(x+at*dx+sign*dz*out,y,z+at*dz-sign*dx*out,W,H,D,m,a)}
+ }
+ const gap=(plan.thick||.2)*scale/2
+ plan.walls.forEach((l,i)=>{
+  let sign=plan.facades?.[i]||0;if(!sign)return
+  let {L,slab}=along(l,sign)
+  slab(L/2,.027,gap+.01,L,.31,.045,plinth)
+  let frames=state.windows.filter(o=>o.i===i)
+  for(let o of frames){
+   let W=Math.min(o.w,L-.12),pos=Math.max(.06+W/2,Math.min(L-.06-W/2,o.pos*L)),lo=o.type===3?.15:Math.min(o.sill,h-1),H=Math.min(o.h,h-.23-lo)
+   if(W<=0)continue
+   slab(pos,lo+H/2,-.086,W,H,.012,pane)
+   slab(pos,lo+H+.07,gap+.05,W+.25,.09,.27,frame)
+   for(let side of [-1,1])slab(pos+side*(W/2+.07),lo+H/2,gap+.022,.116,H+.2,.105,plinth)
+   slab(pos,lo+H*.77,-.068,W,H*.34,.009,surface('#6a858c'))
+   if(W>2.25)for(let j=0;j<6;j++)slab(pos-W/2-.18-j*.094,1.5,gap+.055,.055,Math.min(h-.08,2.92),.088,oak)
+  }
+  if(L>2.8)for(let p of [.34,L-.34]){
+   if(frames.some(o=>Math.abs(o.pos*L-p)<o.w/2+.22))continue
+   slab(p,1.84,gap+.06,.13,.39,.1,frame)
+   for(let y of [1.64,2.04])slab(p,y,gap+.06,.12,.034,.09,warm)
+  }
+ })
+ plan.doors.forEach((seg,i)=>{
+  let sign=plan.entrances?.[i];if(!sign)return
+  let {L,slab}=along(seg,sign),m=L/2
+  slab(m,1.08,0,L,2.16,.092,oak)
+  for(let j=1;j<10;j++)slab(j*L/10,1.08,.05,.009,2.12,.012,frame)
+  for(let side of [-1,1]){
+   slab(m+side*(m+.145),1.21,.08,.22,2.52,.34,plinth)
+   slab(m+side*.09,1.08,.11,.024,.64,.045,gold)
+  }
+  slab(m,2.52,.48,L+.68,.16,1.29,frame)
+  slab(m,2.428,.55,L+.44,.034,1.02,oak)
+  for(let j=0;j<3;j++)slab(m,-.052-.079*j,.36+j*.38,L+.52+j*.18,.102,.75,plinth)
+  for(let j=0;j<5;j++)slab(m,-.228,1.85+j*.57,L+.26,.062,.55,ivory)
+ })
+ let pad=2.2
+ box(w/2,-.34,d/2,w+2*pad,.18,d+2*pad,plinth)
+ box(w/2,-.46,d/2,w+2*pad+.08,.08,d+2*pad+.08,frame)
+ for(let i of [-1,1]){
+  let X=i<0?-.92:w+.92
+  box(X,-.18,d/2,1.32,.18,d+1.5,ivory)
+  box(X,-.082,d/2,1.17,.036,d+1.38,surface('#787949'))
+  for(let j=0;j<9;j++){
+   let z=d*j/8,a=.52+.25*Math.cos(j*3.4)
+   let crown=mesh(ball,surface(['#72804e','#586c40','#89965e'][j%3]),X,.14,z);crown.scale.set(.85,a,.83)
+   if(j%4===0){
+    let trunk=mesh(tube,oak,X,.86,z);trunk.scale.set(.11,1.78,.11)
+    for(let q=0;q<6;q++){
+     let leaf=mesh(ball,surface(q%2?'#637849':'#7f935b'),X+.24*Math.sin(q*1.7),1.83+.14*q,z+.25*Math.cos(q*1.7));leaf.scale.set(.87,1.18,.82)
+    }
+   }
+  }
+ }
+}

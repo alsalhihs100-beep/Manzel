@@ -8,7 +8,7 @@
 <button class="primary" id="upload" data-i="up">رفع مخطط</button><input hidden id="file" type="file" accept="image/*"></header>
 <main>
 <div id="tools">
-<button id="design" class="primary" data-i="settings">صمّم بيتك</button><button id="undo" title="تراجع" aria-label="تراجع">↶</button><button id="redo" title="إعادة" aria-label="إعادة">↷</button></div>
+<button id="shellView" hidden>الواجهة</button><button id="design" class="primary" data-i="settings">صمّم بيتك</button><button id="undo" title="تراجع" aria-label="تراجع">↶</button><button id="redo" title="إعادة" aria-label="إعادة">↷</button></div>
 <section id="panel" hidden><div class="title"><strong>استوديو التصميم</strong><button id="closePanel">×</button></div><div id="tabs"></div><div id="catalog"></div></section>
 <div id="toast" hidden></div><canvas id="view"></canvas><img id="sheet" hidden src="demo.svg"><aside><h2 id="nameTag">غرفة تجريبية</h2><small id="sizeTag"></small></aside>
 <select id="places" hidden aria-label="انتقل إلى غرفة"></select><div id="steps" hidden><button data-m="-1,0">←</button><button data-m="0,1">↑</button><button data-m="0,-1">↓</button><button data-m="1,0">→</button></div>
@@ -17,4 +17,4 @@
 <dialog id="options"><h2>إعدادات البيت</h2><form id="params"><label class="row">العرض الخارجي بالمتر<input required type="number" step=".01" min="3" max="100" id="widthM" value="13"></label><label class="row">ارتفاع الجدران بالمتر<input required type="number" step=".1" min="2.3" max="6" id="heightM" value="3"></label><label class="row">الأرضية<select id="finish"><option>حجر فاتح</option><option>خشب</option><option>رمادي</option><option>رخام</option><option>جوز داكن</option><option>تيرازو</option></select></label>
 <p id="notice"></p><div class="row"><button class="primary">تطبيق</button><button type="button" id="sample">استعادة المثال</button><button type="button" onclick="options.close()">إغلاق</button></div></form></dialog>
 <dialog id="msg"><p id="errorText"></p><button onclick="msg.close()">حسنًا</button></dialog>
-<script src="three.js"></script><script src="tree.js"></script><script src="app.js"></script><script src="studio.js"></script></html>
+<script src="three.js"></script><script src="tree.js"></script><script src="trace.js"></script><script src="facade.js"></script><script src="app.js"></script><script src="studio.js"></script></html>

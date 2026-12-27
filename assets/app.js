@@ -13,7 +13,7 @@ function mesh(g,m,x,y,z){let a=new T.Mesh(g,m);a.position.set(x,y,z);a.castShado
 function box(x,y,z,w,h,d,m,a=0){let b=mesh(boxGeo,m,x,y,z);b.scale.set(w,h,d);b.rotation.y=a;return b}
 function build(keep=false){
  let room=places.value;startScene()
- for(let b of world.children){if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
+ for(let b of world.children){if(!b.isMesh)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
  world.position.set(-w/2,0,-d/2)
  let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
@@ -26,15 +26,16 @@ function build(keep=false){
  if(door){
  for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,wood,a)
  strip(2.15,l,.075,thick+.045,wood)
- if(mode===walk)strip((h+2.18)/2,l,h-2.18,thick,wall)
+ if(mode===walk||exterior)strip((h+2.18)/2,l,h-2.18,thick,wall)
  }else{construct([x,z,u,v],h,thick)}
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
- decorate(h,w,d)
- let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
+ if(exterior)facade(shape,w,d,h);else{addStairs();decorate(h,w,d)}
+ let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
- notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'قراءة آلية تجريبية للجدران المستقيمة. راجع العرض والفتحات مع الصورة الأصلية. الأرضية مستطيلة تقريبية.'
- places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')
+ if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=' · تقديري'}
+ notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
+ places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label.replace(/([0-9.]+) م²/,(_,a)=>(a*scale*scale).toFixed(1)+" م²")+'</option>').join('')
  if(keep){places.value=room;draw()}else reset()
 }
 function draw(){
@@ -42,12 +43,13 @@ function draw(){
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
- else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*2.35*Math.max(1.09,1.01/camera.aspect)/zoom
+ else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:2.72):2.35)*Math.max(1.09,1.01/camera.aspect)/zoom
  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),w<=720?-12:38,w,h)}
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
-function reset(){zoom=1;camera.clearViewOffset();yaw=.38;tilt=1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
-function change(m){mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
+function reset(){zoom=1;camera.clearViewOffset();yaw=exterior?-.51:.38;tilt=exterior?.275:1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+shellView.onclick=()=>change(model,!exterior)
+function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=plan===samplePlan||m!==model;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
@@ -74,6 +76,7 @@ function analyze(im){
  for(let i=0;i<w*h;i++){let j=i*4;mask[i]=data[j]+data[j+1]+data[j+2]<612;sum[i]=mask[i]+(i%w?sum[i-1]:0)+(i>=w?sum[i-w]:0)-(i>=w&&i%w?sum[i-w-1]:0)}
  function avg(i,a,b){let l=i-b*w-a-1,r=i+b*w+a;return (sum[r]-sum[r-2*a-1]-sum[l+2*a+1]+sum[l])/((2*a+1)*(2*b+1))}
  for(let y=13;y<h-13;y++)for(let x=13;x<w-13;x++){let i=x+y*w,n=tree,f=[mask[i],avg(i,2,2),avg(i,12,1),avg(i,1,12),avg(i,4,4)];while(typeof n!=='number')n=n[f[n[0]]<=n[1]?2:3];mask[i]=n}
+ let traced=traceWalls(data,w,h,k,mask);if(traced&&traced.w>=3&&traced.w<=100)return traced
  let lines=[],doors=[]
  for(let v of [0,1]){
  let groups=[]
@@ -103,12 +106,11 @@ let url
 file.onchange=async()=>{
  let f=file.files[0];if(!f)return
  let src=URL.createObjectURL(f),im=new Image();im.src=src
- try{await im.decode();let p=analyze(im)
+ try{say('جاري بناء المجسّم على جهازك…');await im.decode();let p=analyze(im)
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
  plan=p;activate(fingerprint(pixels(im)))
- if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model)
- options.showModal()
+ if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,!!plan.facades);say(plan.facades?'تم البناء · اضغط كشف السقف لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
  }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
 }
 sample.onclick=()=>{plan=samplePlan;activate('sample');sheet.src='demo.svg';heightM.value=3;syncInputs();nameTag.textContent='غرفة تجريبية';options.close();change(model)}

@@ -5,3 +5,7 @@
 @media(max-width:720px){#tools{top:75px}aside{top:131px}#tools button{font-size:14px}#tools #undo,#tools #redo{font-size:19px}.edit #view{top:70px;height:calc(64% - 70px)}.edit #tools{top:72px}.edit nav{top:76px}#panel{height:38%}.edit #toast{bottom:39%}.edit #view{height:calc(62% - 70px)}}
 @media(max-height:500px){#panel{height:48%}.edit #view{height:52%;top:0}.edit #toast{bottom:50%}}
 .large{width: min(960px,96vw);padding:14px}.large img,.large canvas{display:block;position:static;max-height:72dvh;width:100%;height:auto;object-fit:contain;touch-action:auto}.large p{margin:6px;text-align:center}#tools[hidden]{display:none}.edit #tools{z-index:2}.edit #panel{z-index:3}#tools button:last-child{font-size:13px}
+main.outside{background:linear-gradient(180deg,#b5cddc,#eef2ef 48%,#e4dfd3 48.5%,#d6cdbd 100%)}
+#tools #shellView.active{background:#24443d;color:white}
+.edit #shellView{display:none}
+@media(max-width:720px){#tools{left:50%;transform:translateX(-50%);width:max-content;max-width:99vw}#tools button{padding:8px;font-size:13px}aside{top:125px}aside small{font-size:11px}.row{flex-wrap:wrap}}
