@@ -15,6 +15,7 @@ function build(keep=false){
  let room=places.value;startScene()
  for(let b of world.children){if(!b.isMesh)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
+ const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
  world.position.set(-w/2,0,-d/2)
  let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
  let slab=mesh(new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false}),bakedFloor(w,d),0,-.19,0);let uv=slab.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/w,1+uv.getY(j)/d);slab.userData.floor=true;slab.rotation.x=-Math.PI/2
@@ -33,7 +34,7 @@ function build(keep=false){
  if(exterior)facade(shape,w,d,h);else{addStairs();decorate(h,w,d)}
  let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
- if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=' · تقديري'}
+ if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=state.calibrated?' · مقياس معاير':' · تقديري'}
  notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
  places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label.replace(/([0-9.]+) م²/,(_,a)=>(a*scale*scale).toFixed(1)+" م²")+'</option>').join('')
  if(keep){places.value=room;draw()}else reset()
@@ -43,8 +44,8 @@ function draw(){
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
- else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:2.72):2.35)*Math.max(1.09,1.01/camera.aspect)/zoom
- camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),w<=720?-12:38,w,h)}
+ else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:2.36):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
+ camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),0,w,h)}
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
 function reset(){zoom=1;camera.clearViewOffset();yaw=exterior?-.51:.38;tilt=exterior?.275:1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
@@ -54,7 +55,7 @@ function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=plan===
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
 places.onchange=reset;home.onclick=()=>{sheet.style.transform='';reset()}
-config.onclick=()=>options.showModal();params.onsubmit=e=>{e.preventDefault();options.close();recordSettings();build()}
+config.onclick=()=>{syncInputs();measure.hidden=!plan.bounds;options.showModal()};params.onsubmit=e=>{e.preventDefault();options.close();recordSettings();build()}
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>fail('المتصفح لا يدعم ملء الشاشة'))
 function zoomBy(k){zoom=Math.max(.55,Math.min(5,zoom*k));if(mode===flat)sheet.style.transform='scale('+zoom+')';else draw()}
 plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(.8333)
@@ -167,3 +168,4 @@ window.backManzel=()=>{
  if(mode!==model){change(model);return true}
  return false
 }
+

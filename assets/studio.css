@@ -9,3 +9,28 @@ main.outside{background:linear-gradient(180deg,#b5cddc,#eef2ef 48%,#e4dfd3 48.5%
 #tools #shellView.active{background:#24443d;color:white}
 .edit #shellView{display:none}
 @media(max-width:720px){#tools{left:50%;transform:translateX(-50%);width:max-content;max-width:99vw}#tools button{padding:8px;font-size:13px}aside{top:125px}aside small{font-size:11px}.row{flex-wrap:wrap}}
+
+:root{--ink:#192237;--sand:#ffbd77}
+body{color:var(--ink);background:var(--ink)}
+header{height:64px;background:var(--ink);color:white;border:0;gap:6px;padding:0 12px}
+.brand{margin-left:auto;font-size:22px;gap:5px}.brand svg{width:30px;color:var(--sand);stroke-width:2.6}
+header button{font-size:13px;padding:11px 10px;background:#303b51}
+.primary,.primary:hover,header button:hover,#tools #shellView.active{background:var(--sand);color:#241c17}
+main{height:calc(100dvh - 138px);background:radial-gradient(ellipse at 45% 36%,#fffdf7,#d8cfc1);overflow:hidden;border-radius:24px}
+nav,.edit nav{position:fixed;bottom:0;top:auto;left:0;transform:none;width:100%;height:74px;background:var(--ink);border-radius:0;justify-content:center}
+nav button{display:flex;flex-direction:column;gap:4px;color:#c4cbda;flex:1;max-width:150px;padding:8px 0;font-size:13px}
+nav .on,nav button:hover,.edit #design{color:var(--sand);background:#303b51}
+.edit #model{background:none;color:#c4cbda}
+aside{top:15px;right:18px}aside small{font-size:12px;color:#444957}
+#tools,.edit #tools{left:12px;transform:none;top:auto;bottom:13px;width:auto}
+.bar,.edit .bar{right:12px;left:auto;transform:none;bottom:13px;padding:2px}
+.bar button{padding:9px}
+#hint{bottom:69px;font-size:12px}#steps{bottom:78px}#places{top:16px;max-width:90%}
+#sheet{padding:70px 6px}#toast{z-index:5;background:var(--ink)}
+#panel{background:#fffcf7}#tabs{background:#eee7df;overflow:auto}#tabs button.active,.choose button.active,.cards .active{background:var(--ink);color:white;border-color:var(--ink)}
+#ruler{width:min(94vw,750px);padding:14px}#paper{position:static;display:block;width:100%;height:46dvh;background:#ece9e5}
+dialog{max-height:92dvh;overflow:auto}dialog .row{flex-wrap:wrap;gap:4px}dialog button{padding:10px}
+@media(max-width:900px){.edit #panel{height:44%;border-radius:24px 24px 0 0}.edit #view{top:0;height:56%}.edit #tools{top:8px;bottom:auto}.edit #toast{bottom:45%}}
+@media(max-width:360px){header button{padding:10px 6px}#upload svg{display:none}#tools{left:4px}.bar{right:4px}.bar button{padding:7px}}
+main.outside[data-light="1"]{background:linear-gradient(#969abe,#ffd7a4 48%,#c3a587 49%,#ecdbc8)}
+main.outside[data-light="2"]{background:linear-gradient(#101933,#576584 48%,#353c4c 49%,#222738)}

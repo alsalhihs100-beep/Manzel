@@ -3,11 +3,11 @@ let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
-function defaults(){return {items:[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:0,f:0,w:plan.w,h:3,show:true}}
+function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:0,f:0,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
 function activate(id){key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
-function recordSettings(){save(()=>{state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
+function recordSettings(){save(()=>{if(state.w!==+widthM.value)state.calibrated=false;state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{say('الحفظ غير متاح في هذا المتصفح')}undo.disabled=!historyBack.length;redo.disabled=!forward.length}
 function save(fn,render=true){historyBack.push(JSON.stringify(state));if(historyBack.length>45)historyBack.shift();forward=[];fn();persist();if(render){syncInputs();build(true);ui()}}
 function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.parse(a.pop());selected=side=add=-1;first=null;syncInputs();persist();build(true);ui()}
@@ -124,7 +124,7 @@ function partColor(v){modify('c',v)}
 function wallsMeasure(i){let [x,z,u,v]=allWalls()[i];return Math.hypot(u-x,v-z)*scale}
 function ui(){
  if(panel.hidden)return
- tabs.innerHTML=['الفرش','الطوايق','التشطيب','البناء'].map((v,i)=>button(v,'selectTab('+i+')',tabN===i)).join('')
+ tabs.innerHTML=['الفرش','النوافذ','التشطيب','البناء'].map((v,i)=>button(v,'selectTab('+i+')',tabN===i)).join('')
  let h='',o=state.items[selected],f=state.windows[currentWin]
  if(tabN===0){
  h='<div class="choose">'+(plan===samplePlan?button('تأثيث مقترح','stage()'):'')+button(state.show?'إخفاء الفرش':'إظهار الفرش','save(()=>state.show=!state.show)')+button('إفراغ','emptyRoom()')+'</div>'
@@ -137,8 +137,8 @@ function ui(){
  h+='<div class="cards">'+winNames.map((t,i)=>button('<svg viewBox="0 0 44 34"><path style="fill:#deebea" d="M4 3H40V31H4Z'+['','M22 3V31','M16 3V31M28 3V31M4 13H40M4 22H40','M13 3V31M22 3V31M31 3V31'][i]+'"/></svg>'+t,'winType('+i+')',(f?.type??windowType)===i)).join('')+'</div>لون الإطار'+colors(f?.c||frameColor,'frame')
  if(f){
  h+=range('العرض',f.w,.45,Math.min(4,wallsMeasure(f.i)-.12),"updateWin('w',+this.value)")+range('الارتفاع',f.h,.55,state.h-.42,"updateWin('h',+this.value)")+range('الجلسة',f.sill,.15,state.h-.9,"updateWin('sill',+this.value)")+'<div class="choose">'+button('حذف','removeWin()')+button('تم','selectTab(1)')+'</div>'
- }else h+='<div class="choose">'+(plan===samplePlan||plan.windows?button('توزيع مقترح','save(()=>state.windows=plan.windows?JSON.parse(JSON.stringify(plan.windows)):presets())'):'')+button('إزالة الطوايق','save(()=>state.windows=[])')+'</div>'
- h+='<p>الطوايق اختيارات تصميمية. لم تظهر مواقعها في الصورة الأصلية.</p>'
+ }else h+='<div class="choose">'+(plan===samplePlan||plan.windows?button('توزيع مقترح','save(()=>state.windows=plan.windows?JSON.parse(JSON.stringify(plan.windows)):presets())'):'')+button('إزالة النوافذ','save(()=>state.windows=[])')+'</div>'
+ h+='<p>النوافذ اختيارات تصميمية. لم تظهر مواقعها في الصورة الأصلية.</p>'
  }else if(tabN===2){
  h+='<div class="choose">'+button('كل الجدران','focusWall=false;side=-1;ui();build(true)',!focusWall)+button('جدار واحد','focusWall=true;ui()',focusWall)+'</div>'+(focusWall&&side<0?'<p>المس الجدار أولًا</p>':colors(state.paint[side]||state.base,'paintColor'))+'<b>الأرضية</b><div class="cards">'+fNames.map((t,i)=>button('<i style="background:linear-gradient(135deg,#ffffff31,#0001),#'+floorColors[i].toString(16)+'"></i>'+t,'save(()=>state.f='+i+')',i===state.f)).join('')+'</div><b>الإضاءة</b><div class="choose">'+['نهار','غروب','ليل'].map((v,i)=>button(v,'save(()=>state.light='+i+')',state.light===i)).join('')+'</div>لون إطارات الأبواب'+colors(state.trim,'setTrim')
  }else{
@@ -158,7 +158,7 @@ function removeItem(){save(()=>{state.items.splice(selected,1);selected=-1})}
 function winType(i){windowType=i;placingWindow=true;if(state.windows[currentWin])updateWin('type',i);else{ui();say('المس الجدار لوضع الطاقه')}}
 function removeWin(){save(()=>{state.windows.splice(currentWin,1);currentWin=side=-1})}
 function deleteWall(){save(()=>{state.extra.splice(side-plan.walls.length,1);state.windows=state.windows.filter(f=>f.i!==side);for(let f of state.windows)if(f.i>side)f.i--;delete state.paint[side];for(let i=side+1;i<=allWalls().length;i++){if(state.paint[i]){state.paint[i-1]=state.paint[i];delete state.paint[i]}}side=-1})}
-design.onclick=()=>{if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.34;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
+design.onclick=()=>{if(mode!==model)change(model);if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.34;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
 closePanel.onclick=()=>{switchMode();build()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function hit(e){
@@ -247,3 +247,4 @@ function bakedFloor(w,d){
  if(!renderer.isWebGLRenderer)m.userData.pixels=g.getImageData(0,0,N,N).data
  return m
 }
+

@@ -33,11 +33,16 @@ function facade(shape,w,d,h){
   let sign=plan.facades?.[i]||0;if(!sign)return
   let {L,slab}=along(l,sign)
   slab(L/2,.027,gap+.01,L,.31,.045,plinth)
+  slab(L/2,h-.095,gap+.015,L,.035,.035,frame)
+  slab(L/2,h-.14,gap+.016,L,.022,.03,oak)
   let frames=state.windows.filter(o=>o.i===i)
   for(let o of frames){
    let W=Math.min(o.w,L-.12),pos=Math.max(.06+W/2,Math.min(L-.06-W/2,o.pos*L)),lo=o.type===3?.15:Math.min(o.sill,h-1),H=Math.min(o.h,h-.23-lo)
    if(W<=0)continue
    slab(pos,lo+H/2,-.086,W,H,.012,pane)
+   slab(pos,lo-.035,gap+.048,W+.28,.07,.21,plinth)
+   slab(pos,lo+H+.016,gap+.145,W+.12,.014,.025,warm)
+   if(W>1.5)for(let j=1;j<Math.ceil(W/1.12);j++)slab(pos-W/2+j*W/Math.ceil(W/1.12),lo+H/2,gap+.006,.034,H,.055,frame)
    slab(pos,lo+H+.07,gap+.05,W+.25,.09,.27,frame)
    for(let side of [-1,1])slab(pos+side*(W/2+.07),lo+H/2,gap+.022,.116,H+.2,.105,plinth)
    slab(pos,lo+H*.77,-.068,W,H*.34,.009,surface('#6a858c'))
@@ -82,3 +87,4 @@ function facade(shape,w,d,h){
   }
  }
 }
+

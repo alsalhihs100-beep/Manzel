@@ -172,3 +172,4 @@ function footprint(walls,doors,t,w,h,k,data){
  })
  return {w:width,d:depth,thick:.2,bounds:[x/k,y/k,unit/k],walls:walls.map(convert),doors:doors.map(convert),rooms,floor:floor.map(convert),windows,entrances,facades,stairs}
 }
+
