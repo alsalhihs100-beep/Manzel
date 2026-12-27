@@ -43,6 +43,7 @@ function walkTap(e){
  let hold=null
  view.onpointerdown=e=>{
   if(hold?.active&&pts.size){state=JSON.parse(hold.before);hold=null;build(true)}
+  if(draft||cinema){down(e);press=null;hold=null;return}
   start(e)
   if(mode!==walk||pts.size!==1||add>=0){hold=null;return}
   const {part}=hit(e)

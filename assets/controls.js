@@ -43,7 +43,7 @@
    if(mode===walk){
     const blend=1-Math.exp(-dt*21),gain=Math.pow(Math.hypot(dx,dy),.45)
     vx+=(dx*gain-vx)*blend;vy+=(dy*gain-vy)*blend
-    move(vx*dt*9,-vy*dt*9)
+    move(vx*dt*speed,-vy*dt*speed)
    }
    else{
     yaw+=dx*dt*1.65

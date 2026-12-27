@@ -1,20 +1,23 @@
 // Nominal bounding boxes in metres, including handles and bedside tables.
-const sizes=[[2.48,1,1.05],[2.9,2.2,1.2],[1.22,.8,.56],[2.94,2,.05],[2.04,.67,2.3],[.86,.86,1.8],[.94,1,1.05],[2.86,.71,2.38],[2.2,.42,1.8],[1.52,.72,1.2],[1.16,.71,2.08],[.5,.8,1]]
+const sizes=[[2.48,1,1.05],[2.9,2.2,1.2],[1.22,.8,.56],[2.94,2,.05],[2.04,.67,2.3],[.86,.86,1.8],[.94,1,1.05],[2.86,.71,2.38],[2.2,.42,1.8],[1.52,.72,1.2],[1.16,.71,2.08],[.5,.8,1],[.56,.56,1.77],[1.38,.95,.92],[.92,.86,1.9]]
 function programFor(name){
  const n=name.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْـ]/g,'')
  for(const [re,list] of [
  [/نوم|اطفال|ماستر|سرير|bed/i,[1,4,9,5]],
  [/دوره مياه|حمام|مغاسل|bath/i,[11,10]],
- [/مطبخ|kitchen/i,[7,10,5]],
- [/طعام|سفره|مقلط|dining/i,[2,6,6,6,6,5]],
+ [/مطبخ|kitchen/i,[7,14,10,5]],
+ [/طعام|سفره|مقلط|dining/i,[13,6,6,6,6,5]],
  [/مكتب|دراسه|office/i,[9,6,4,5]],
  [/مجلس|ديوان|استقبال|ضيوف|رجال|حريم/,[0,0,2,6,6,5]],
  [/صاله|معيش|جلوس|عائل|living|لاونج|صالون/i,[0,8,2,6,5]]
  ])if(re.test(n))return list
 }
-function furnishHere(name){
+function furnishHere(name,style=0,preview=false){
  const types=programFor(name)
  if(!types)return 'جرّب اسمًا مثل الصالة أو المجلس أو غرفة النوم'
+ const scheme=themes[style]
+ if([0,1,9,13].includes(types[0]))types.push(12)
+ if(types[0]===0&&style===0)types.push(6)
  const step=Math.max(.085,Math.max(plan.w,plan.d)*scale/460),k=scale/step
  const W=Math.ceil(plan.w*k)+2,H=Math.ceil(plan.d*k)+2,N=W*H
  const grid=new Uint8Array(N),prev=new Int32Array(N),queue=new Int32Array(N)
@@ -41,6 +44,24 @@ function furnishHere(name){
  const cells=queue.subarray(0,total),inRoom=o=>grid[index(o.x,o.z)]===2
  const keep=state.items.filter(o=>!o.autoRoom||!inRoom(o))
  const centerX=cells.reduce((s,i)=>s+X(i),0)/total,centerZ=cells.reduce((s,i)=>s+Z(i),0)/total
+ const roomMask=grid.slice()
+ const ceiling=(state.ceiling||[]).filter(o=>!inRoom(o))
+ const candidates=[]
+ for(const i of cells){
+  if(i%W%3||Math.floor(i/W)%3)continue
+  let clear=true
+  const span=Math.ceil(.39/step)
+  for(let y=-span;y<=span&&clear;y++)for(let x=-span;x<=span;x++)if(roomMask[i+x+y*W]!==2){clear=false;break}
+  if(clear)candidates.push({x:X(i),z:Z(i),style})
+ }
+ candidates.sort((a,b)=>Math.hypot(a.x-centerX,a.z-centerZ)-Math.hypot(b.x-centerX,b.z-centerZ))
+ const lamps=[]
+ for(const p of candidates){
+  if(lamps.every(q=>Math.hypot(q.x-p.x,q.z-p.z)*scale>1.72)){
+   p.pendant=!lamps.length&&state.h>=2.65&&![7,11].includes(types[0]);lamps.push(p)
+   if(lamps.length>=Math.min(9,Math.ceil(total*step*step/4)))break
+  }
+ }
  // Keep door swings and a route from the viewer to each adjacent doorway clear.
  for(const door of plan.doors){
   let [x,z,u,v]=door,nearest=-1,best=radius+.36
@@ -58,6 +79,7 @@ function furnishHere(name){
   const [a,b]=sizes[o.t],c=Math.abs(Math.cos(o.r*Math.PI/180)),s=Math.abs(Math.sin(o.r*Math.PI/180))
   rect(o.x,o.z,(a*c+b*s)*o.size*scale/2+.1,(a*s+b*c)*o.size*scale/2+.1,0)
  }
+ const rugMask=grid.slice()
  const placed=[],sum=new Int32Array(N)
  for(let t of types){
   const [A,B,height]=sizes[t]
@@ -81,7 +103,7 @@ function furnishHere(name){
      const front=i+f*((dx?w:d)+Math.ceil(.26/step))
      if(t!==5&&t!==2&&!free(front,2,2))continue
      const x=X(i),z=Z(i),a=(centerX-x)*scale,b=(centerZ-z)*scale
-     let score=2*size+(a*dx+b*dz)*.35
+     let score=(r===style?0.85:0)+2*size+(a*dx+b*dz)*.35
      const rear=i-f*((dx?w:d)+2)
      if(t!==2&&grid[rear]!==2)score+=2
      const first=placed[0]
@@ -94,8 +116,8 @@ function furnishHere(name){
        if(t===8||t===2){const ang=first.r*Math.PI/180;score-=(Math.sin(ang)*u+Math.cos(ang)*v)*.9}
       }
      }
-     if(t===2&&!first)score-=Math.hypot(a,b)
-     if(t===5)score+=Math.hypot(a,b)
+     if((t===2||t===13)&&!first)score-=Math.hypot(a,b)
+     if(t===5||t===12)score+=Math.hypot(a,b)
      if(score>best){best=score;pick={x,z,r:r*90,size,w,d}}
     }
    }
@@ -103,11 +125,29 @@ function furnishHere(name){
   }
   if(!pick){if(!placed.length)return 'المساحة المتاحة لا تكفي مع إبقاء الممرات مفتوحة';continue}
   const {x,z,r,size,w,d}=pick
-  placed.push({...item(t,x,z,r,[4,7,9].includes(t)?'#946843':'#cdb799',size/scale),autoRoom:name})
+  placed.push({...item(t,x,z,r,[4,7,9,13].includes(t)?scheme.wood:t===6?scheme.accent:scheme.cloth,size/scale),autoRoom:name,style})
   rect(x,z,w*step+.14,d*step+.14,0)
  }
+ const anchor=placed.find(o=>o.t===2)||placed[0]
+ if([0,1,9,13].includes(types[0])){
+  for(const size of [1,.84,.67,.52]){
+   const a=(anchor.r%180?1:1.48)*size,b=(anchor.r%180?1.48:1)*size
+   let found=null,best=Infinity
+   for(const i of cells){
+    const x=X(i),z=Z(i),dist=Math.hypot(x-anchor.x,z-anchor.z)*scale
+    if(dist>=best||dist>1.4)continue
+    let ok=true
+    const l=Math.ceil(a/step),h=Math.ceil(b/step)
+    for(let j=-h;j<=h&&ok;j++)for(let q=-l;q<=l;q++)if(rugMask[i+j*W+q]!==2){ok=false;break}
+    if(ok){best=dist;found={...item(3,x,z,anchor.r,scheme.accent,size/scale),autoRoom:name,style}}
+   }
+   if(found){placed.push(found);break}
+  }
+ }
  selected=add=-1
- save(()=>{state.items=keep.concat(placed);state.show=true})
+ const apply=()=>{state.items=keep.concat(placed);state.ceiling=ceiling.concat(lamps);state.show=true;state.dark=false}
+ if(preview){apply();build(true);return true}
+ save(apply)
  return 'تم تأثيث '+name
 }
 roomForm.onsubmit=e=>{
@@ -115,5 +155,5 @@ roomForm.onsubmit=e=>{
  const name=roomLabel.value.trim()
  if(!name)return
  roomPrompt.close()
- say(furnishHere(name))
+ beginPreview(name)
 }

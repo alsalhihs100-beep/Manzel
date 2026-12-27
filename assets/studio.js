@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),floorColors=[0xe0d4bf,0xc59666,0xb0b1af,0xf4efe7,0x845638,0xd9cbb9],palette=['#f8f3e9','#d7c4aa','#a78468','#94543b','#738476','#375954','#617384','#303638'],fNames=['حجر','بلوط','إسمنت','رخام','جوز','تيرازو'],types=['كنبة','سرير','طاولة','سجادة','دولاب','نبتة','كرسي','مطبخ','تلفزيون','مكتب','مغسلة','مرحاض'],winNames=['مفرد','سحّاب','شبكي','بانوراما']
+const $=id=>document.getElementById(id),floorColors=[0xe0d4bf,0xc59666,0xb0b1af,0xf4efe7,0x845638,0xd9cbb9],palette=['#f8f3e9','#d7c4aa','#a78468','#94543b','#738476','#375954','#617384','#303638'],fNames=['حجر','بلوط','إسمنت','رخام','جوز','تيرازو'],types=['كنبة','سرير','طاولة','سجادة','دولاب','نبتة','كرسي','مطبخ','تلفزيون','مكتب','مغسلة','مرحاض','أباجورة','طاولة طعام','ثلاجة'],winNames=['مفرد','سحّاب','شبكي','بانوراما']
 let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add=-1,first=null,timer,cache=new Map(),ready=false,activePiece=-1
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
@@ -19,7 +19,7 @@ function allWalls(){return plan.walls.concat(state.extra)}
 function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan.floor[(i+1)%plan.floor.length];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)yes=!yes});return yes}
 function lighting(){return [1,.92,.71][state.light]}
 function startScene(){
- const n=state.light;wood.color.set(state.trim);wall.color.set(state.base)
+ const n=state.dark&&mode===walk?2:state.light;wood.color.set(state.trim);wall.color.set(state.base)
  sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
  scene.children[1].intensity=[1.73,1.4,.93][n];scene.children[1].color.set([0xfffbf5,0xffe9db,0xa7bcd9][n])
 }
@@ -77,8 +77,9 @@ function decorate(h,w,d){
  if(state.show)state.items.forEach((o,id)=>piece(o,id))
  if(mode===walk){
  garden(w,d,h);let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
- for(let [_,x,z] of plan.rooms){for(let a of [-.73,.73]){let b=mesh(tube,light,(x+a)*scale,h-.018,(z-.55)*scale);b.scale.set(.17,.032,.17)}}
- const l=new T.PointLight(0xffdfb2,state.light===2?6:2,8);world.add(l);l.userData.follow=true
+ roomLighting(h)
+ if(!state.ceiling?.length&&!state.dark)for(let [_,x,z] of plan.rooms){for(let a of [-.73,.73]){let b=mesh(tube,light,(x+a)*scale,h-.018,(z-.55)*scale);b.scale.set(.17,.032,.17)}}
+ const l=new T.PointLight(0xffdfb2,state.dark?.12:state.light===2?4:1.4,8);world.add(l);l.userData.follow=true
  }
 }
 function piece(o,id){
@@ -102,7 +103,24 @@ function piece(o,id){
  b(0,.93,.04,.64,.04,.38,t===7?black:white,tube);b(0,1.03,-.18,.032,.28,.032,brass,tube);b(0,1.17,-.1,.034,.03,.2,brass);if(t===10)b(0,1.65,-.26,.76,.82,.04,surface('#adbdc4'),roundGeo)}
  else if(t===8){b(0,.23,0,2.17,.43,.39,oak);b(0,1.25,-.1,1.81,1.03,.07,black);b(0,1.25,-.059,1.76,.98,.016,surface('#344146'))}
  else if(t===9){legs(.68,.27,.72);b(0,.75,0,1.5,.07,.68,oak);b(0,.81,0,.53,.03,.29,black);b(0,1,-.14,.53,.36,.023,black)}
- else {cushion(0,.5,-.27,.45,.91,.21,white);b(0,.24,0,.4,.42,.64,white,tube);b(0,.46,.03,.44,.065,.61,white,tube)}
+ else if(t===12){
+  b(0,.04,0,.46,.07,.46,brass,tube);b(0,.78,0,.037,1.55,.037,brass,tube)
+  b(0,1.5,0,.51,.36,.51,state.dark?linen:glow(),tube)
+  for(let y of [1.32,1.68])b(0,y,0,.53,.018,.53,brass,tube)
+ }else if(t===13){
+  legs(.53,.34,.73);b(0,.76,0,1.35,.08,.91,oak,roundGeo)
+  for(let x of [-.38,.38])for(let z of [-.24,.24])b(x,.81,z,.25,.02,.25,linen,tube)
+ }else if(t===14){
+  b(0,.94,0,.86,1.86,.73,white,roundGeo)
+  for(let x of [-.21,.21]){b(x,1.22,.37,.41,1.24,.055,linen);b(x*.23,1.17,.418,.02,.63,.02,dark)}
+  b(0,.3,.37,.84,.55,.06,linen)
+ }else {cushion(0,.5,-.27,.45,.91,.21,white);b(0,.24,0,.4,.42,.64,white,tube);b(0,.46,.03,.44,.065,.61,white,tube)}
+ if(o.autoRoom){
+  const accent=surface(themes[o.style||0].accent,2)
+  if(t===0||t===6){for(let x of (t===0?[-.74,.74]:[0]))cushion(x,.71,.065,.39,.39,.15,accent).rotateZ(.22)}
+  if(t===3){for(let j of [-1,1]){b(0,.043,.84*j,2.68,.006,.068,accent);b(1.29*j,.043,0,.068,.006,1.68,accent)}}
+  if(t===2||t===13){const y=t===2?.44:.81;b(0,y+.105,0,.14,.22,.14,brass,tube);for(let j=-1;j<=1;j++)b(j*.06,y+.27,0,.055,.23,.04,surface('#56714c'),ball).rotateZ(-j*.55)}
+ }
  if(id===selected){let m=surface('#0aaf89');for(let i of [-1,1]){b(i*.35,.073,0,.025,.016,.71,m);b(0,.073,i*.35,.71,.016,.025,m)}}
 }
 const paths=['M3 17V9Q3 5 8 5H36Q41 5 41 9V17H36V12H8V17ZM2 15H8V21H36V15H42V30H2ZM22 12V21','M4 29V5H40V29ZM7 9H20V15H7ZM24 9H37V15H24ZM4 17H40V26H4Z','M4 12H40V18H4ZM10 18V30M34 18V30','M2 26L11 6H34L42 26ZM9 22L14 10H31L35 22Z','M7 3H37V31H7ZM22 3V31M18 14V20M26 14V20','M16 21H29L27 31H18ZM22 21Q3 18 6 5Q19 7 22 21Q20 4 34 3Q38 15 22 21Z','M9 16V5H35V16ZM6 14H12V20H32V14H38V26H6ZM10 26V31M34 26V31','M3 4H41V14H3ZM3 19H41V31H3ZM15 4V14M28 4V14M15 19V31M28 19V31','M2 4H42V25H2ZM22 25V30M12 30H32','M2 13H42V17H2ZM5 17V31M39 17V31M29 18H39V25H29Z','M7 16H37Q37 24 22 24Q7 24 7 16ZM22 16V7H27V10M19 24V31H25V24','M9 4H17V15H36Q36 23 26 24V30H14L16 21H9Z']
@@ -239,7 +257,7 @@ function bakedFloor(w,d){
  }
  g.filter='blur('+Math.max(1,.09*sx)+'px)';g.fillStyle='rgba(37,26,18,.32)'
  if(state.show)for(let o of state.items){
- let [W,D]=[[2.46,.97],[2,2.22],[1.15,.8],[3,2.05],[2,.65],[.49,.49],[.95,.96],[2.86,.64],[2.2,.45],[1.5,.72],[1.15,.66],[.5,.75]][o.t]
+ let [W,D]=[[2.46,.97],[2,2.22],[1.15,.8],[3,2.05],[2,.65],[.49,.49],[.95,.96],[2.86,.64],[2.2,.45],[1.5,.72],[1.15,.66],[.5,.75],[.54,.54],[1.35,.91],[.86,.8]][o.t]
  g.save();g.translate(o.x*scale,o.z*scale);g.rotate(-o.r*Math.PI/180);g.scale(o.size*scale,o.size*scale);g.fillRect(-W/2,-D/2,W,D);g.restore()
  }
  g.restore()
