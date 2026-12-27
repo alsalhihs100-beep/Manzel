@@ -92,3 +92,13 @@ body:has(main.outside) nav :is(#front,#model,#walk),nav #sunButton{display:none}
 #doneItem{bottom:28px;right:22px;background:#df620e;color:white;font-size:24px}
 #tabs{position:static}#panel{overflow:auto}
 @media(max-height:580px){#shots{display:flex;right:78px}#shots button{width:55px;height:45px}body:has(main.outside) nav{top:10px;max-height:calc(100dvh - 128px)}#dial{width:94px;height:94px;bottom:12px}#dial:before{content:'☀　 ☾'}}
+#tray{position:fixed;top:14px;left:12px;right:80px;display:flex;gap:6px;overflow-x:auto;z-index:6;background:#242220b8;border-radius:26px;padding:6px;backdrop-filter:blur(12px)}
+#tray button{width:46px;height:46px;flex:none;padding:5px;border-radius:50%;font-size:23px;background:#fff9ed}
+#tray svg{width:34px;height:29px}#tray i{width:34px;height:34px;border-radius:50%}
+.walking.radial nav,.walking.radial #dial,.walking.placing #dial{display:none}
+.walking.radial #tray{right:12px}
+.walking.radial #doneItem{display:flex}
+.walking.radial #orbit{z-index:4}
+.walking.radial #stick{display:none}
+#panel .cards:has(svg){display:flex;flex-wrap:nowrap;overflow-x:auto}
+#panel .cards:has(svg) button{flex:none;width:58px;height:52px;font-size:0;gap:0}

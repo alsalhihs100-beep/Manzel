@@ -1,6 +1,6 @@
 let deck=[],previewKey='',detailOpen=false
 function isStack(){return mode===model&&!exterior&&panel.hidden}
-function radial(){return !panel.hidden&&tabN===0&&selected>=0&&!!state.items[selected]&&!detailOpen}
+function radial(){return (mode===walk||!panel.hidden)&&tabN===0&&selected>=0&&!!state.items[selected]&&!detailOpen}
 function deckGap(){return +lift.value/100*Math.max(3.8,Math.max(plan.w,plan.d)*scale*.55)}
 function makeDeck(shape,w,d,h){
  const start=world.children.length
@@ -27,7 +27,7 @@ function positionDeck(){for(const o of deck){o.position.y=o.userData.baseY+deckG
 lift.oninput=()=>{positionDeck();draw()}
 function syncLayout(){
  document.body.classList.toggle('stack',isStack())
- document.body.classList.toggle('radial',radial())
+ document.body.classList.toggle('radial',radial());document.body.classList.toggle('placing',mode===walk&&add>=0)
  lift.hidden=!isStack();orbit.hidden=doneItem.hidden=!radial()
  shots.hidden=!exterior;dial.hidden=!panel.hidden||isStack()
  dial.style.setProperty('--time',[-62,0,62][state.light]+'deg')
@@ -38,7 +38,7 @@ function updateShowcase(){
   orbit.style.left=Math.min(view.clientWidth-132,Math.max(132,(p.x+1)*view.clientWidth/2))+'px'
   orbit.style.top=Math.max(168,Math.min(view.clientHeight-76,(1-p.y)*view.clientHeight/2))+'px'
  }
- if(!panel.hidden){
+ if(panel.hidden){
   const c=exterior?entryShot:mode===walk?roomShot:houseShot
   const sw=Math.min(view.width,view.height*1.25),sh=sw*.8
   if(sw>0)c.getContext('2d').drawImage(view,(view.width-sw)/2,(view.height-sh)/2,sw,sh,0,0,120,96)
@@ -61,14 +61,14 @@ dial.onpointerup=e=>{
  const n=Math.abs(e.clientX-dialStart)<5?(state.light+1)%3:Math.max(0,Math.min(2,Math.floor(x*3)))
  dialStart=null;save(()=>state.light=n)
 }
-doneItem.onclick=()=>selectTab(0)
+doneItem.onclick=()=>mode===walk?endTouch():selectTab(0)
 function radialActions(){
  const actions=[
  ['تدوير',icons.reset,()=>modify('r',(state.items[selected].r+45)%360)],
  ['تحريك','M2 12h20M12 2v20M5 9l-3 3 3 3M19 9l3 3-3 3M9 5l3-3 3 3M9 19l3 3 3-3',()=>say('اسحب القطعة أو المس موقعها الجديد')],
  ['نسخ','M8 8h13v13H8zM5 16H3V3h13v2',copyItem],
- ['اللون والحجم',icons.settings,()=>{detailOpen=true;ui();panel.scrollTop=0;draw()}],
- ['حذف','M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',removeItem]]
+ ['اللون والحجم',icons.settings,()=>{if(mode===walk){showColors();return}detailOpen=true;ui();panel.scrollTop=0;draw()}],
+ ['حذف','M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',()=>{tray.hidden=true;removeItem()}]]
  actions.forEach(([label,path,fn],i)=>{
   let b=document.createElement('button'),a=(i-2)*.56
   b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>'

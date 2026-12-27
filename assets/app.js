@@ -60,7 +60,7 @@ function draw(){
 }
 function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.107):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
 shellView.onclick=()=>change(model,!exterior)
-function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
+function change(m,out=false){tray.hidden=true;facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
@@ -174,6 +174,7 @@ function software(){
 window.backManzel=()=>{
  const dialog=document.querySelector('dialog[open]')
  if(dialog){dialog.close();return true}
+ if(mode===walk&&(!tray.hidden||selected>=0||add>=0)){endTouch();return true}
  if(!panel.hidden){closePanel.click();return true}
  if(mode!==model){change(model);return true}
  return false

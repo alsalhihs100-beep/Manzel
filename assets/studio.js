@@ -14,7 +14,7 @@ function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.
 undo.onclick=()=>back(historyBack,forward);redo.onclick=()=>back(forward,historyBack)
 function say(t){clearTimeout(timer);toast.textContent=t;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,2800)}
 function shift(){return !radial()&&!panel.hidden&&innerWidth>900?165:0}
-function switchMode(){detailOpen=false;panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
+function switchMode(){tabN=0;detailOpen=false;panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
 function allWalls(){return plan.walls.concat(state.extra)}
 function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan.floor[(i+1)%plan.floor.length];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)yes=!yes});return yes}
 function lighting(){return [1,.92,.71][state.light]}
@@ -158,14 +158,14 @@ function removeItem(){save(()=>{state.items.splice(selected,1);selected=-1})}
 function winType(i){windowType=i;placingWindow=true;if(state.windows[currentWin])updateWin('type',i);else{ui();say('المس الجدار لوضع الطاقه')}}
 function removeWin(){save(()=>{state.windows.splice(currentWin,1);currentWin=side=-1})}
 function deleteWall(){save(()=>{state.extra.splice(side-plan.walls.length,1);state.windows=state.windows.filter(f=>f.i!==side);for(let f of state.windows)if(f.i>side)f.i--;delete state.paint[side];for(let i=side+1;i<=allWalls().length;i++){if(state.paint[i]){state.paint[i-1]=state.paint[i];delete state.paint[i]}}side=-1})}
-design.onclick=()=>{samples.hidden=true;if(mode!==model)change(model);if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.0;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
+design.onclick=()=>{samples.hidden=true;if(mode===walk){toggleTray();return}if(mode!==model)change(model);if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.0;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
 closePanel.onclick=()=>{switchMode();build()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function hit(e){
  let rect=view.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
  let hits=ray.intersectObjects(world.children.filter(o=>o.visible&&o.isMesh&&(o.userData.wall!=null||o.userData.item!=null||o.userData.floor)),false)
  let p=ray.ray.intersectPlane(plane,new T.Vector3())
- if(!p)return {}
+ if(!p)return {part:hits[0]?.object.userData.item}
  let x=p.x/scale+plan.w/2,z=p.z/scale+plan.d/2
  return {x,z,ok:inside(x,z),part:hits[0]?.object.userData.item,w:hits.find(o=>o.object.userData.wall!=null)}
 }
@@ -198,15 +198,15 @@ function tap(e){
  }
 }
 let press=null,drag=null,down=view.onpointerdown,moving=view.onpointermove,up=view.onpointerup
-view.onpointerdown=e=>{down(e);if(panel.hidden)return
+view.onpointerdown=e=>{down(e);if(panel.hidden&&mode!==walk)return
  if(pts.size>1){press=drag=null;return}
- press=[e.x,e.y];let h=hit(e);if(tabN===0&&add<0&&h.part!=null&&h.part===selected)drag={id:selected,start:JSON.stringify(state),x:h.x,z:h.z,o:{...state.items[selected]}}}
+ press=[e.x,e.y];let h=hit(e);if(mode!==walk&&tabN===0&&add<0&&h.part!=null&&h.part===selected)drag={id:selected,start:JSON.stringify(state),x:h.x,z:h.z,o:{...state.items[selected]}}}
 view.onpointermove=e=>{
  if(press&&Math.hypot(e.x-press[0],e.y-press[1])>5)press=null
  if(drag){let h=hit(e),x=drag.o.x+h.x-drag.x,z=drag.o.z+h.z-drag.z;if(inside(x,z)){let o=state.items[drag.id];for(let m of world.children)if(m.userData.item===drag.id){m.position.x+=(x-o.x)*scale;m.position.z+=(z-o.z)*scale}Object.assign(o,{x,z});draw()}return}
  if(!press)moving(e)
 }
-view.onpointerup=view.onpointercancel=e=>{up(e);if(press&&e.type==='pointerup')tap(e);else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
+view.onpointerup=view.onpointercancel=e=>{up(e);if(press&&e.type==='pointerup'){if(mode===walk)walkTap(e);else tap(e)}else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
 function comparePlan(){
  let preview=$('overlay'),W=sheet.naturalWidth,H=sheet.naturalHeight
  preview.width=W;preview.height=H
