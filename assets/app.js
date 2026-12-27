@@ -42,13 +42,15 @@ function build(keep=false){
 function draw(){
  let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
- camera.aspect=w/h;roof.visible=mode===walk
+ angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
+ else if(exterior){streetCamera();camera.clearViewOffset()}
  else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:1.98):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),0,w,h)}
+ for(let o of world.children)if(o.userData.palm)o.rotation.y=Math.atan2(camera.position.x-world.position.x-o.position.x,camera.position.z-world.position.z-o.position.z)
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
-function reset(){zoom=exterior?1.09:1;camera.clearViewOffset();yaw=exterior?-.23:.24;tilt=exterior?.055:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){angle.hidden=!exterior;angle.textContent=nearDoor?"عرض كامل":"عند المدخل";zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.24;tilt=exterior?(nearDoor?-.025:.107):1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
 shellView.onclick=()=>change(model,!exterior)
 function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
@@ -63,7 +65,7 @@ let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-
 view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
  if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
- yaw-=(e.x-p.x)*.008;tilt=Math.max(mode===walk?-1.3:.09,Math.min(1.53,tilt+(e.y-p.y)*.007));pts.set(e.pointerId,e);draw()}
+ yaw-=(e.x-p.x)*.008;if(exterior&&nearDoor)yaw=Math.max(-1.1,Math.min(1.1,yaw));tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*.007));pts.set(e.pointerId,e);draw()}
 view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
 function move(a,b){let x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
  if(allWalls().some(([u,v,i,j])=>{let t=Math.max(0,Math.min(1,((x-u)*(i-u)+(z-v)*(j-v))/((i-u)**2+(j-v)**2)));return Math.hypot(x-u-t*(i-u),z-v-t*(j-v))<(plan.thick||.2)/2+.13/scale}))return
@@ -110,7 +112,7 @@ file.onchange=async()=>{
  try{say('جاري بناء المجسّم على جهازك…');await im.decode();let p=analyze(im)
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
- plan=p;activate(fingerprint(pixels(im)))
+ nearDoor=!!p.entrances?.some(Boolean);plan=p;activate(fingerprint(pixels(im)))
  if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);say(plan.facades?'تم البناء · اضغط الداخل لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
  }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
 }

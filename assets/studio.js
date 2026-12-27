@@ -20,7 +20,7 @@ function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan
 function lighting(){return [1,.92,.71][state.light]}
 function startScene(){
  const n=state.light;wood.color.set(state.trim);wall.color.set(state.base)
- sun.position.set(...[[-8,11,7],[13,5,-6],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.15,2.4,.3][n]
+ sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
  scene.children[1].intensity=[1.73,1.4,.93][n];scene.children[1].color.set([0xfffbf5,0xffe9db,0xa7bcd9][n])
 }
 function surface(c,kind=-1){
@@ -50,7 +50,7 @@ function plaster(c){
 function construct([x,z,u,v],h,d){
  let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=i===side?surface('#19a884'):edge
  function block(p,y,w,H,D,m,offset=0){if(w<=0||H<=0)return;let b=box(x*scale+p*dx/L-offset*dz/L,y,z*scale+p*dz/L+offset*dx/L,w,H,D,m,a);b.userData.wall=i;return b}
- function part(p,q){let w=q-p;if(w<=0)return;let t=(p+q)/2;block(t,h/2,w+.002,h,d,c);block(t,h,w+.004,.022,d+.004,cap);block(t,.05,w,.1,d+.028,surface('#b3a797'));block(t,h-.085,w,.09,d+.032,c)}
+ function part(p,q){let w=q-p;if(w<=0)return;let t=(p+q)/2;block(t,h/2,w+.002,h,d,exterior&&plan.facades?.[i]?cutStone(state.paint[i]||state.base,w,h):c);block(t,h,w+.004,.022,d+.004,cap);block(t,.05,w,.1,d+.028,surface('#b3a797'));block(t,h-.085,w,.09,d+.032,c)}
  let at=0
  for(let f of state.windows.filter(f=>f.i===i).sort((a,b)=>a.pos-b.pos)){
  let w=Math.min(f.w,l-.12),p=Math.min(l-.06-w/2,Math.max(.06+w/2,f.pos*l)),left=p-w/2,right=p+w/2,low=f.type===3?.15:Math.min(f.sill,h-1),top=Math.min(h-.23,low+f.h)
@@ -62,7 +62,7 @@ function construct([x,z,u,v],h,d){
  for(let j of [left,right])block(j,mid,.055,H,.11,frame)
  let n=[1,2,3,4][f.type];for(let j=1;j<n;j++)block(left+j*w/n,mid,.038,H,.082,frame)
  if(f.type===2)for(let y of [low+H/3,low+H*2/3])block(p,y,w,.032,.066,frame)
- let glass=surface('#a7d2df');glass.transparent=true;glass.opacity=.21;glass.depthWrite=false;let pane=block(p,mid,w,H,.012,glass);pane.castShadow=false
+ let glass=surface('#a7d2df');glass.transparent=true;glass.opacity=.21;glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=false
  if(mode===walk&&state.light!==0){let lamp=new T.PointLight(0xffd6a0,2.8,4);lamp.position.copy(pane.position);if(world.children.filter(o=>o.isLight).length<3)world.add(lamp)}
  }
  part(at,l)

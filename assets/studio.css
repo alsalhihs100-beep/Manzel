@@ -47,3 +47,9 @@ nav{padding:5px 8px;gap:3px}nav button{font-size:12px;padding:9px 0;min-width:0}
 main.tour[data-light="2"]{background:linear-gradient(#1f2845,#635c66)!important}
 .outside aside{background:#241e1980;color:white;padding:10px 14px;border-radius:16px}.outside small{color:#fff}
 #steps{bottom:14px}#steps button{padding:10px}main.tour .bar{bottom:75px}
+#angle{position:absolute;left:14px;top:16px;z-index:2;background:#fffdf2ee;color:#382c22;border-radius:22px;padding:12px 15px;font-size:13px}
+.outside aside{max-width:58%;font-size:12px;padding:9px 12px;background:#211e195e;backdrop-filter:blur(12px)}
+.outside aside h2{font-size:14px}.outside aside small{font-size:11px}
+.outside #skyTime{bottom:74px;background:#241e1985;backdrop-filter:blur(14px)}
+.outside #tools{display:none}.outside .bar{left:50%;right:auto;transform:translateX(-50%);background:#fffdf5df;border-radius:25px}
+.outside .bar button{background:transparent;padding:12px 19px}

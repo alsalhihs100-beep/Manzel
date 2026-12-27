@@ -8,24 +8,18 @@ Object.assign(samplePlan,{
  windows:[3,4,1,2,0].map((i,k)=>({i,pos:[.46,.56,.45,.27,.28][k],w:[3.35,3.1,3.3,2.2,2][k],type:3,sill:.15,h:2.42,c:'#302c26'}))
 })
 function garden(w,d,h){
- const stone=surface('#bdb0a1',3),wooden=surface('#815237',0),asphalt=surface('#514f50'),grass=surface('#69704a')
+ const stone=surface('#bdb0a1',3),wooden=surface('#815237',0),asphalt=paving(true),grass=surface('#69704a')
  box(w/2,-.62,d/2,190,.14,190,asphalt)
- box(w/2,-.405,d/2,w+7,.22,d+8,stone)
+ box(w/2,-.405,d/2,w+7,.22,d+8,paving(false))
  for(const x of [-2.4,w+2.4]){
   box(x,-.265,d/2,1.4,.08,d+7,grass)
-  for(const z of [0,d+1]){
-   const stem=mesh(tube,wooden,x,1.65,z);stem.scale.set(.27,3.9,.27)
-   for(let i=0;i<21;i++){
-    let a=i*2.4,r=1.05+.18*Math.cos(i),leaf=mesh(ball,surface(['#49552b','#77833e','#627141'][i%3]),x+Math.cos(a)*r,3.68+.32*Math.cos(i),z+Math.sin(a)*r)
-    leaf.scale.set(2.65,.13,.48);leaf.rotation.order='YXZ';leaf.rotation.y=-a;leaf.rotation.z=.33*Math.cos(i)
-   }
-  }
  }
+ streetscape(w,d)
  if(exterior&&state.light!==0){
   for(const [i,seg] of plan.doors.entries()){
    if(!plan.entrances?.[i])continue
    let [x,z,u,v]=seg,L=Math.hypot(u-x,v-z)||1,k=plan.entrances[i]/L
-   let lamp=new T.PointLight(0xffbe77,9,5)
+   let lamp=new T.PointLight(0xffcb90,4,5)
    lamp.position.set((x+u)*scale/2+(v-z)*k,2.24,(z+v)*scale/2-(u-x)*k)
    world.add(lamp);break
   }
