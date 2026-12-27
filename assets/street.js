@@ -13,7 +13,10 @@ function streetCamera(){
  let k=Math.max(plan.w,plan.d)*scale,wide=Math.max(.95,1/camera.aspect)
  camera.fov=nearDoor?55:43
  let r=(nearDoor?Math.max(5,4.1*wide):k*(.63+1.55*wide))/zoom
- let X=nearDoor?x:0,Z=nearDoor?z:0
+ const blend=nearDoor?Math.min(1,Math.abs(yaw)/1.15):1
+ let smooth=blend*blend*(3-2*blend)
+ let X=x*(1-smooth),Z=z*(1-smooth)
+ if(nearDoor)r+=smooth*Math.max(k*.82,Math.hypot(x,z)+2)
  const y=nearDoor?1.55:state.h*.53
  camera.position.set(X+r*Math.sin(a)*Math.cos(tilt),y+r*Math.sin(tilt),Z+r*Math.cos(a)*Math.cos(tilt))
  camera.lookAt(X,y,Z)

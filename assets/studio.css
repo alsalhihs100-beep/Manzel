@@ -53,3 +53,18 @@ main.tour[data-light="2"]{background:linear-gradient(#1f2845,#635c66)!important}
 .outside #skyTime{bottom:74px;background:#241e1985;backdrop-filter:blur(14px)}
 .outside #tools{display:none}.outside .bar{left:50%;right:auto;transform:translateX(-50%);background:#fffdf5df;border-radius:25px}
 .outside .bar button{background:transparent;padding:12px 19px}
+header,aside,.bar,#steps,#places,#hint,#skyTime,#nextRoom,#tools{display:none!important}
+main{height:100dvh;border-radius:0}
+body.walking #nextRoom{display:flex!important}
+nav,.edit nav{position:fixed;inset:50% 12px auto auto;transform:translateY(-50%);width:52px;max-height:calc(100dvh - 38px);height:auto;display:flex;flex-flow:column nowrap;overflow-y:auto;justify-content:flex-start;gap:4px;padding:5px 4px;border-radius:27px;background:#201f1bc9;backdrop-filter:blur(16px);box-shadow:0 3px 16px #15100824;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button,nav #angle,nav #upload{position:static;display:flex;flex:none;width:44px;height:44px;min-height:44px;padding:0;background:transparent;color:white;border-radius:50%;box-shadow:none}
+nav button svg,nav #upload svg{display:block;width:23px;height:23px}
+nav button.on,nav button:active{background:#ffebc6;color:#352519}
+#stick{position:fixed;z-index:2;bottom:32px;left:22px;width:116px;aspect-ratio:1;border:1px solid #ffffff90;background:#201d184d;backdrop-filter:blur(9px);border-radius:50%;touch-action:none;user-select:none;display:grid;place-items:center;color:white}
+#stick svg{position:absolute;width:100%;height:100%}
+#stick i{display:block;width:40%;height:40%;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff,#eadcc2 67%,#bdab89);box-shadow:0 4px 12px #130d0566}
+.edit nav,.edit #stick,body:has(#samples:not([hidden])) #stick{display:none}
+.edit #tools{display:flex!important;top:12px;left:12px;bottom:auto}
+#samples{z-index:5}
+@media(max-height:590px){nav{inset:50% 8px auto auto;max-height:92dvh}#stick{width:94px;left:14px;bottom:16px}}
