@@ -12,7 +12,7 @@ function streetCamera(){
  const [x,z,axis]=entrance(),a=axis+yaw
  let k=Math.max(plan.w,plan.d)*scale,wide=Math.max(.95,1/camera.aspect)
  camera.fov=nearDoor?55:43
- let r=(nearDoor?Math.max(5,4.1*wide):k*(.63+1.55*wide))/zoom
+ let r=(nearDoor?Math.max(5,4.1*wide):k*(.62+1.46*wide))/zoom
  const blend=nearDoor?Math.min(1,Math.abs(yaw)/1.15):1
  let smooth=blend*blend*(3-2*blend)
  let X=x*(1-smooth),Z=z*(1-smooth)
@@ -59,7 +59,7 @@ angle.onclick=()=>{nearDoor=!nearDoor;reset()}
 function cutStone(color,W,H){
  const key='stone-'+color+'-'+W.toFixed(2)+'-'+H.toFixed(2)
  if(cache.has(key))return cache.get(key)
- if(!cache.has('stoneTile')){
+ if(window.onlineStone&&!cache.has("stoneTile"))cache.set("stoneTile",{map:window.onlineStone,dispose(){}});if(!cache.has('stoneTile')){
   const c=document.createElement('canvas');c.width=512;c.height=256
   const g=c.getContext('2d'),im=g.createImageData(512,256)
   let seed=17
@@ -75,7 +75,7 @@ function cutStone(color,W,H){
   cache.set('stoneTile',{map:tex,dispose(){}})
  }
  const tex=cache.get('stoneTile').map.clone()
- tex.repeat.set(Math.max(1,Math.round(W/1.24)),Math.max(1,Math.round(H/.62)));tex.needsUpdate=true
+ if(window.onlineStone)tex.repeat.set(W/3,H/3);else tex.repeat.set(Math.max(1,Math.round(W/1.24)),Math.max(1,Math.round(H/.62)));tex.needsUpdate=true
  let m=new T.MeshStandardMaterial({map:tex,color,bumpMap:tex,bumpScale:.013,roughness:.76})
  m.userData.fixed=true;cache.set(key,m);return m
 }

@@ -38,21 +38,6 @@ function updateShowcase(){
   orbit.style.left=Math.min(view.clientWidth-132,Math.max(132,(p.x+1)*view.clientWidth/2))+'px'
   orbit.style.top=Math.max(168,Math.min(view.clientHeight-76,(1-p.y)*view.clientHeight/2))+'px'
  }
- if(panel.hidden&&refreshThumb){
-  refreshThumb=false
-  const c=exterior?entryShot:mode===walk?roomShot:houseShot
-  const sw=Math.min(view.width,view.height*1.25),sh=sw*.8
-  if(sw>0)c.getContext('2d').drawImage(view,(view.width-sw)/2,(view.height-sh)/2,sw,sh,0,0,120,96)
- }
- if(exterior&&previewKey!==key){
-  previewKey=key
-  requestAnimationFrame(()=>{
-   if(!exterior||previewKey!==key)return
-   const saved=[yaw,tilt,zoom]
-   change(walk);change(model);change(model,true)
-   ;[yaw,tilt,zoom]=saved;draw()
-  })
- }
 }
 let dialStart=null
 dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);dialStart=e.clientX}

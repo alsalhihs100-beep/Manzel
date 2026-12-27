@@ -97,21 +97,7 @@ function facade(shape,w,d,h){
   slab(m,2.52,.48,L+.68,.16,1.29,frame)
   slab(m,2.428,.55,L+.44,.034,1.02,oak)
   for(let j=0;j<3;j++)slab(m,-.052-.079*j,.36+j*.38,L+.52+j*.18,.102,.75,plinth)
-  for(let j=0;j<5;j++)slab(m,-.228,1.85+j*.57,L+.26,.062,.55,ivory)
  })
- let pad=2.2
- box(w/2,-.34,d/2,w+2*pad,.18,d+2*pad,paving(false))
- box(w/2,-.46,d/2,w+2*pad+.08,.08,d+2*pad+.08,frame)
- for(let i of [-1,1]){
-  let X=i<0?-.92:w+.92
-  box(X,-.18,d/2,1.32,.18,d+1.5,ivory)
-  box(X,-.082,d/2,1.17,.036,d+1.38,surface('#787949'))
-  for(let j=0;j<9;j++){
-   let z=d*j/8,a=.52+.25*Math.cos(j*3.4)
-   let crown=mesh(ball,surface(['#72804e','#586c40','#89965e'][j%3]),X,.14,z);crown.scale.set(.85,a,.83)
-   crown.scale.y*=.58
-  }
- }
 }
 function roshan(){
  const key='walnutScreen'

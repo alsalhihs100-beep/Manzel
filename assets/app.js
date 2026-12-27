@@ -38,9 +38,9 @@ function build(keep=false){
  }else{construct([x,z,u,v],h,thick)}
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
- if(exterior){facade(shape,w,d,h);garden(w,d,h);if(state.show)state.items.forEach((o,i)=>piece(o,i))}else{addStairs();decorate(h,w,d)}
+ if(exterior){facade(shape,w,d,h)}else{addStairs();decorate(h,w,d)}
  if(isStack())makeDeck(shape,w,d,h);
- let ground=mesh(groundGeo,groundMat,0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
+ let ground=mesh(groundGeo,groundMat,0,exterior?-.26:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
  if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=state.calibrated?' · مقياس معاير':' · تقديري'}
  notice.textContent=plan===samplePlan?'فيلا تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
@@ -67,7 +67,7 @@ function draw(){
  for(let o of world.children)if(o.userData.palm)o.rotation.y=Math.atan2(camera.position.x-world.position.x-o.position.x,camera.position.z-world.position.z-o.position.z)
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera);updateShowcase();if(mode===walk)drawMap()
 }
-function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.107):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.32):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
 shellView.onclick=()=>change(model,!exterior)
 function change(m,out=false){cinema=false;document.body.classList.remove("immersive");tray.hidden=true;facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
@@ -140,7 +140,7 @@ file.onchange=async()=>{
  try{startPlan.disabled=true;startPlan.textContent='جارٍ قراءة المخطط…';await im.decode();let p=analyze(im);if(!p?.walls?.length||!p.rooms?.length)throw Error('تعذّر اكتشاف الجدران')
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
- nearDoor=!!p.entrances?.some(Boolean);plan=p;activate(fingerprint(pixels(im)))
+ nearDoor=false;plan=p;activate(fingerprint(pixels(im)))
  let previous=url;sheet.src=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);url=src;if(previous)URL.revokeObjectURL(previous);document.body.classList.remove('empty');draw();say(plan.facades?'تم بناء المجسّم':'نموذج تقريبي · راجع المقاسات')
  }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value='';startPlan.disabled=false;startPlan.textContent='رفع المخطط'
 }

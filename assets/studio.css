@@ -173,3 +173,8 @@ body.walking:is(.previewing,.immersive) nav,body.immersive :is(#pace,#power,#aim
 body.empty #welcome{background:radial-gradient(ellipse at 50% 36%,#294c46,#0b1d21 80%);color:#f9eed9}
 #startPlan{background:#a1f4d1;color:#0c2727}
 @media(max-height:570px){#mapToggle{width:60px;height:60px;left:72px;top:9px}#power,#pace{bottom:15px}body.walking:not(.radial) nav{transform:none;top:8px;gap:3px}}
+body:not(.empty) main.outside,body:not(.empty) main.tour{background:radial-gradient(ellipse at 50% 42%,#fffdf8,#dfdad1)!important}
+body:has(main.outside) nav{top:50%;transform:translateY(-50%);max-height:92dvh}
+body:has(main.outside) nav :is(#model,#walk){display:flex}
+body:has(main.outside) #angle{display:flex}
+#options .row button{font-size:13px}

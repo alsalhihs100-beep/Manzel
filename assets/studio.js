@@ -5,7 +5,7 @@ const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(1,8,1.7),item(4,10.35,2),item(5,6.7,1),item(7,8.8,7.45),item(2,8.4,5.9),item(6,8.4,5.1),item(6,8.4,6.7,180),item(5,10.3,5),item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
 function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f5e5cc',trim:'#68442e',light:1,f:0,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
-function activate(id){previewKey="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
+function activate(id){previewKey="";resultNote.textContent="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}state.show=false;historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
 function recordSettings(){save(()=>{if(state.w!==+widthM.value)state.calibrated=false;state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{say('الحفظ غير متاح في هذا المتصفح')}undo.disabled=!historyBack.length;redo.disabled=!forward.length}
@@ -63,7 +63,7 @@ function construct([x,z,u,v],h,d){
  for(let j of [left,right])block(j,mid,.055,H,.11,frame)
  let n=[1,2,3,4][f.type];for(let j=1;j<n;j++)block(left+j*w/n,mid,.038,H,.082,frame)
  if(f.type===2)for(let y of [low+H/3,low+H*2/3])block(p,y,w,.032,.066,frame)
- if(mode===walk&&w>1.15&&plan.facades?.[i]){
+ if(state.show&&mode===walk&&w>1.15&&plan.facades?.[i]){
    const offset=plan.facades[i]*(d/2+.195)
    for(const axis of [left+.08,right-.08])drape(x*scale+(axis*dx-offset*dz)/L,h/2,z*scale+(axis*dz+offset*dx)/L,Math.min(.53,w*.21),h-.09,a)
  }
@@ -79,10 +79,10 @@ for(let j=0;j<roundGeo.attributes.position.count;j++){
  roundGeo.attributes.normal.setXYZ(j,n.x,n.y,n.z);q.addScaledVector(n,.1);roundGeo.attributes.position.setXYZ(j,q.x,q.y,q.z)
 }
 function decorate(h,w,d){
- if(state.show)state.items.forEach((o,id)=>piece(o,id))
+ if(state.show&&!isStack())state.items.forEach((o,id)=>piece(o,id))
  if(mode===walk){
- garden(w,d,h);let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
- roomLighting(h)
+ let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
+ if(state.show)roomLighting(h)
  if(!state.ceiling?.length&&!state.dark)for(let [_,x,z] of plan.rooms){for(let a of [-.73,.73]){let b=mesh(tube,light,(x+a)*scale,h-.018,(z-.55)*scale);b.scale.set(.17,.032,.17)}}
  const l=new T.PointLight(0xffdfb2,state.dark?.12:state.light===2?4:1.4,8);world.add(l);l.userData.follow=true
  }
@@ -293,7 +293,7 @@ function bakedFloor(w,d){
  g.beginPath();for(let [x,z,u,v] of allWalls()){g.moveTo(x*scale,z*scale);g.lineTo(u*scale,v*scale)}g.stroke()
  }
  g.filter='blur('+Math.max(1,.09*sx)+'px)';g.fillStyle='rgba(37,26,18,.32)'
- if(state.show)for(let o of state.items){
+ if(state.show&&!exterior&&!isStack())for(let o of state.items){
  let [W,D]=[[2.46,.97],[2,2.22],[1.15,.8],[3,2.05],[2,.65],[.49,.49],[.95,.96],[2.86,.64],[2.2,.45],[1.5,.72],[1.15,.66],[.5,.75],[.54,.54],[1.35,.91],[.86,.8]][o.t]
  g.save();g.translate(o.x*scale,o.z*scale);g.rotate(-o.r*Math.PI/180);g.scale(o.size*scale,o.size*scale);g.fillRect(-W/2,-D/2,W,D);g.restore()
  }
