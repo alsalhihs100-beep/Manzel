@@ -14,7 +14,7 @@ function box(x,y,z,w,h,d,m,a=0){let b=mesh(boxGeo,m,x,y,z);b.scale.set(w,h,d);b.
 function build(keep=false){
  let room=places.value;startScene()
  for(let b of world.children){if(!b.isMesh)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
- world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
+ deck=[];world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
  const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
  world.position.set(-w/2,0,-d/2)
  let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
@@ -32,6 +32,7 @@ function build(keep=false){
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
  if(exterior){facade(shape,w,d,h);garden(w,d,h);if(state.show)state.items.forEach((o,i)=>piece(o,i))}else{addStairs();decorate(h,w,d)}
+ if(isStack())makeDeck(shape,w,d,h);
  let ground=mesh(groundGeo,groundMat,0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
  if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=state.calibrated?' · مقياس معاير':' · تقديري'}
@@ -40,17 +41,24 @@ function build(keep=false){
  daylight.value=state.light;if(plan===samplePlan)nameTag.textContent="فيلا النخيل";if(keep){places.value=room;draw()}else reset()
 }
 function draw(){
- let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
+ syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  document.body.classList.toggle("walking",mode===walk);angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
  else if(exterior){streetCamera();camera.clearViewOffset()}
+ else if(isStack()){
+  camera.fov=42
+  const span=Math.max(plan.w,plan.d)*scale,r=Math.max(span*2.16,span*1.87/camera.aspect,12)/zoom
+  const y=state.h*.6+deckGap()*.45
+  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,y+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r)
+  camera.clearViewOffset();camera.lookAt(0,y,0)
+ }
  else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:1.98):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),0,w,h)}
  for(let o of world.children)if(o.userData.palm)o.rotation.y=Math.atan2(camera.position.x-world.position.x-o.position.x,camera.position.z-world.position.z-o.position.z)
- for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
+ for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera);updateShowcase()
 }
-function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.24;tilt=exterior?(nearDoor?-.025:.107):1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.107):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
 shellView.onclick=()=>change(model,!exterior)
 function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model

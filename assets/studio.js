@@ -5,7 +5,7 @@ const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(1,8,1.7),item(4,10.35,2),item(5,6.7,1),item(7,8.8,7.45),item(2,8.4,5.9),item(6,8.4,5.1),item(6,8.4,6.7,180),item(5,10.3,5),item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
 function defaults(){return {items:plan===samplePlan?furnish():[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:1,f:0,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
-function activate(id){key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
+function activate(id){previewKey="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
 function recordSettings(){save(()=>{if(state.w!==+widthM.value)state.calibrated=false;state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{say('الحفظ غير متاح في هذا المتصفح')}undo.disabled=!historyBack.length;redo.disabled=!forward.length}
@@ -13,8 +13,8 @@ function save(fn,render=true){historyBack.push(JSON.stringify(state));if(history
 function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.parse(a.pop());selected=side=add=-1;first=null;syncInputs();persist();build(true);ui()}
 undo.onclick=()=>back(historyBack,forward);redo.onclick=()=>back(forward,historyBack)
 function say(t){clearTimeout(timer);toast.textContent=t;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,2800)}
-function shift(){return !panel.hidden&&innerWidth>900?165:0}
-function switchMode(){panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
+function shift(){return !radial()&&!panel.hidden&&innerWidth>900?165:0}
+function switchMode(){detailOpen=false;panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
 function allWalls(){return plan.walls.concat(state.extra)}
 function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan.floor[(i+1)%plan.floor.length];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)yes=!yes});return yes}
 function lighting(){return [1,.92,.71][state.light]}
@@ -111,7 +111,7 @@ let currentWin=-1,focusWall=false,placingWindow=false,windowType=1,frameColor='#
 const button=(label,action,on=false)=>'<button class="'+(on?'active':'')+'" onclick="'+action+'">'+label+'</button>'
 function colors(c,fn){return '<div class="palette">'+palette.map(v=>'<button aria-label="'+v+'" style="background:'+v+'" class="'+(v===c?'active':'')+'" onclick="'+fn+'(\''+v+'\')"></button>').join('')+'<input aria-label="لون مخصص" type="color" value="'+c+'" onchange="'+fn+'(this.value)"></div>'}
 function range(name,v,min,max,action){return '<label class="line">'+name+'<input type="range" min="'+min+'" max="'+max+'" step=".05" value="'+v+'" oninput="this.nextSibling.textContent=(+this.value).toFixed(2)" onchange="'+action+'"><span>'+v.toFixed(2)+'</span></label>'}
-function selectTab(i){tabN=i;selected=side=add=currentWin=-1;first=null;placingWindow=false;ui();build(true)}
+function selectTab(i){detailOpen=false;tabN=i;selected=side=add=currentWin=-1;first=null;placingWindow=false;ui();build(true)}
 function paintColor(v){save(()=>{if(focusWall&&side>=0)state.paint[side]=v;else {state.base=v;state.paint={}}})}
 function frame(v){frameColor=v;if(state.windows[currentWin])updateWin('c',v);else ui()}
 function updateWin(k,v){
@@ -172,7 +172,7 @@ function hit(e){
 function tap(e){
  let {x,z,ok,part,w}=hit(e)
  if(tabN===0){
- if(add<0&&part!=null){selected=part;ui();build(true);panel.scrollTop=0;return}
+ if(add<0&&part!=null){detailOpen=false;selected=part;ui();build(true);panel.scrollTop=0;return}
  if(!ok)return say('اختر مكانًا داخل البيت')
  if(add>=0)save(()=>{state.show=true;state.items.push(item(add,x,z));selected=state.items.length-1;add=-1})
  else if(selected>=0)save(()=>Object.assign(state.items[selected],{x,z}))

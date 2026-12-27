@@ -59,3 +59,4 @@
  window.addEventListener('blur',stop);document.addEventListener('visibilitychange',stop)
  rail.addEventListener('click',stop,true)
 }
+radialActions()
