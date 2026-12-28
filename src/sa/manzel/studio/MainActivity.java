@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
+        web.addJavascriptInterface(sceneFile,"SceneFile");
         web.addJavascriptInterface(new Online(), "ManzelOnline");
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient() {
@@ -92,6 +93,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==81){sceneFile.save(result==RESULT_OK && data!=null?data.getData():null);return;}
         if(request!=PHOTO)return;
         Uri u=result==RESULT_OK && data!=null ? data.getData():null;
         try{
@@ -125,6 +127,50 @@ public final class MainActivity extends Activity {
                 return out.toByteArray();
             }
         }finally{c.disconnect();}
+    }
+    private final SceneFile sceneFile=new SceneFile();
+    public final class SceneFile {
+        private File temp;
+        private int expected;
+        private boolean pendingSave;
+        @JavascriptInterface public synchronized boolean start(int n){
+            if(pendingSave||n<20||n>128*1024*1024)return false;
+            if(temp!=null)temp.delete();
+            try{temp=File.createTempFile("scene",".glb",getCacheDir());expected=n;return true;}
+            catch(IOException ex){return false;}
+        }
+        @JavascriptInterface public synchronized boolean append(String chunk){
+            if(temp==null||pendingSave||chunk.length()>45000)return false;
+            try(FileOutputStream out=new FileOutputStream(temp,true)){
+                byte[] bytes=android.util.Base64.decode(chunk,0);
+                if(temp.length()+bytes.length>expected)return false;
+                out.write(bytes);return true;
+            }catch(Exception ex){return false;}
+        }
+        @JavascriptInterface public synchronized void choose(){
+            if(temp==null||pendingSave||temp.length()!=expected)return;
+            pendingSave=true;
+            runOnUiThread(()->{
+                Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("model/gltf-binary").putExtra(Intent.EXTRA_TITLE,"Manzel.glb").putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+                try{startActivityForResult(intent,81);}catch(Exception e){save(null);}
+            });
+        }
+        synchronized void save(Uri uri){
+            if(!pendingSave||temp==null)return;
+            File src=temp;temp=null;pendingSave=false;
+            if(uri==null||!"content".equals(uri.getScheme())){src.delete();return;}
+            new Thread(()->{
+                boolean ok=false;
+                try(InputStream in=new FileInputStream(src);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    int n;byte[] buffer=new byte[65536];
+                    while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+                    out.flush();ok=true;
+                }catch(Exception e){ok=false;}finally{src.delete();}
+                String msg=ok?"تم حفظ المجسّم":"تعذّر الحفظ";
+                runOnUiThread(()->Toast.makeText(MainActivity.this,msg,Toast.LENGTH_SHORT).show());
+            }).start();
+        }
     }
     public final class Online{
         private void deliver(String fn,String result,int id){

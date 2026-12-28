@@ -50,6 +50,7 @@ function openTools(){
  tool(toolbox,'إغلاق',()=>{})
  const grid=document.createElement('div');toolbox.append(grid)
  tool(grid,'مكتبة الأثاث',()=>guidePanel(true))
+ tool(grid,'تصدير GLB',sendScene)
  const tools=[['الواجهة',front],['المجسّم',model],['تجوّل',walk],['التصميم',design],['الخامات',fabric],['المقاسات والجودة',config],['استعادة الزاوية',home],['تراجع',undo],['إعادة',redo],['مخطط جديد',upload]]
  if(mode===walk)tools.push(['تأثيث ذكي',smartRoom],['الغرفة التالية',nextRoom],['لقطة عالية الدقة',beauty],['سرعة المشي',pace],['الإنارة',power])
  if(exterior)tools.push(['تغيير المسافة',angle])
