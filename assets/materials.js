@@ -11,9 +11,9 @@ function textureSample(id){
  if(swatchCache.has(id))return swatchCache.get(id)
  const [book,q]=swatches[id],pic=book===2?skins:books[book]
  if(!pic.naturalWidth)return
- let c=document.createElement('canvas');c.width=c.height=640
+ let c=document.createElement('canvas');c.width=c.height=896
  let a=pic.naturalWidth/2,b=pic.naturalHeight/2
- c.getContext('2d').drawImage(pic,q%2*a+6,Math.floor(q/2)*b+6,a-12,b-12,0,0,640,640)
+ c.getContext('2d').drawImage(pic,q%2*a+6,Math.floor(q/2)*b+6,a-12,b-12,0,0,896,896)
  swatchCache.set(id,c);return c
 }
 function swatchCard(id,txt,action,active){
@@ -42,7 +42,7 @@ function fittedWall(id,length,H,tint){
  const img=textureSample(id)
  if(!img)return plaster(tint)
  const c=document.createElement('canvas')
- c.width=Math.min(1408,Math.max(96,Math.round(length*220)))
+ c.width=Math.min(1792,Math.max(96,Math.round(length*280)))
  c.height=512
  let g=c.getContext('2d'),width=[1.22,.61,1.22,3,1.2,1.2,1.2,1.25,1.1][id],s=c.width*width/length
  for(let j=0;j*s<c.width&&j<180;j++){

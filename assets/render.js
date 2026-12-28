@@ -228,11 +228,11 @@ function stopRender(){
 }
 imageDialog.onclose=stopRender
 beauty.onclick=()=>renderView(640)
-highRes.onclick=()=>renderView(1280)
+highRes.onclick=()=>renderView(1920)
 function renderView(w){
  stopRender()
  let task=renderTask={cancelled:false}
- if(!imageDialog.open)imageDialog.showModal();highRes.hidden=w===1280;progress.textContent='تجهيز الإضاءة والخامات…'
+ if(!imageDialog.open)imageDialog.showModal();highRes.hidden=w===1920;progress.textContent='تجهيز الإضاءة والخامات…'
  let h=w*9/16;still.width=w;still.height=h
  let ctx=still.getContext('2d')
  function receive(data,y0,y,p){

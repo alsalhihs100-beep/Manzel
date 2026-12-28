@@ -13,10 +13,10 @@ function programFor(name){
  ])if(re.test(n))return list
 }
 function furnishHere(name,style=0,preview=false){
- const types=programFor(name)
+ let types=programFor(name)
  if(!types)return 'جرّب اسمًا مثل الصالة أو المجلس أو غرفة النوم'
  const scheme=themes[style]
- if([0,1,9,13].includes(types[0]))types.push(12)
+ if([0,1,9,13,15,19,29,30,25].includes(types[0]))types.push(12)
  if(types[0]===0&&style===0)types.push(6)
  const step=Math.max(.085,Math.max(plan.w,plan.d)*scale/460),k=scale/step
  const W=Math.ceil(plan.w*k)+2,H=Math.ceil(plan.d*k)+2,N=W*H
@@ -42,6 +42,7 @@ function furnishHere(name,style=0,preview=false){
   for(const a of [i+1,i-1,i+W,i-W])if(grid[a]===1){grid[a]=2;queue[total++]=a;prev[a]=i}
  }
  const cells=queue.subarray(0,total),inRoom=o=>grid[index(o.x,o.z)]===2
+ types=tailored(types,style,total*step*step)
  const keep=state.items.filter(o=>!o.autoRoom||!inRoom(o))
  const centerX=cells.reduce((s,i)=>s+X(i),0)/total,centerZ=cells.reduce((s,i)=>s+Z(i),0)/total
  const roomMask=grid.slice()
@@ -105,19 +106,19 @@ function furnishHere(name,style=0,preview=false){
      const x=X(i),z=Z(i),a=(centerX-x)*scale,b=(centerZ-z)*scale
      let score=(r===style?0.85:0)+2*size+(a*dx+b*dz)*.35
      const rear=i-f*((dx?w:d)+2)
-     if(t!==2&&grid[rear]!==2)score+=2
+     if(![2,21,23,25,26].includes(t)&&grid[rear]!==2)score+=2
      const first=placed[0]
      if(first){
       const u=(first.x-x)*scale,v=(first.z-z)*scale
-      if(t===2||t===8||t===6){
-       const goal=t===8?3:t===2?1.38:1.35
+      if([2,8,6,16,21,23,37].includes(t)){
+       const goal=[8,37].includes(t)?3:[2,21,23].includes(t)?1.38:1.55
        score-=Math.abs(Math.hypot(u,v)-goal)*1.8
        score+=(dx*u+dz*v)*.6
-       if(t===8||t===2){const ang=first.r*Math.PI/180;score-=(Math.sin(ang)*u+Math.cos(ang)*v)*.9}
+       if([8,2,21,23,37].includes(t)){const ang=first.r*Math.PI/180;score-=(Math.sin(ang)*u+Math.cos(ang)*v)*.9}
       }
      }
      if((t===2||t===13)&&!first)score-=Math.hypot(a,b)
-     if(t===5||t===12)score+=Math.hypot(a,b)
+     if([5,12,38].includes(t))score+=Math.hypot(a,b)
      if(score>best){best=score;pick={x,z,r:r*90,size,w,d}}
     }
    }
@@ -125,11 +126,11 @@ function furnishHere(name,style=0,preview=false){
   }
   if(!pick){if(!placed.length)return 'المساحة المتاحة لا تكفي مع إبقاء الممرات مفتوحة';continue}
   const {x,z,r,size,w,d}=pick
-  placed.push({...item(t,x,z,r,[4,7,9,13].includes(t)?scheme.wood:t===6?scheme.accent:scheme.cloth,size/scale),autoRoom:name,style})
+  placed.push({...item(t,x,z,r,[4,7,9,13,24,26,27,28,31,33,34,35,36,37].includes(t)?scheme.wood:t===6?scheme.accent:scheme.cloth,size/scale),autoRoom:name,style})
   rect(x,z,w*step+.14,d*step+.14,0)
  }
- const anchor=placed.find(o=>o.t===2)||placed[0]
- if([0,1,9,13].includes(types[0])){
+ const anchor=placed.find(o=>[2,21,23].includes(o.t))||placed[0]
+ if([0,1,9,13,15,19,29,30,25].includes(types[0])){
   for(const size of [1,.84,.67,.52]){
    const a=(anchor.r%180?1:1.48)*size,b=(anchor.r%180?1.48:1)*size
    let found=null,best=Infinity

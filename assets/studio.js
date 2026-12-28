@@ -115,7 +115,7 @@ function piece(o,id){
  function cushion(...args){return b(...args,roundGeo)}
  const walnut=surface('#f8dcc4',0),stoneTop=surface('#fff7ed',1)
  brass.metalness=.42;brass.roughness=.35
- if(t===0||t===6){
+ if(t>=15)crafted(t,b,fabric,oak,dark,linen,brass,stoneTop,black);else if(t===0||t===6){
   const W=t===0?2.39:.89,count=t===0?2:1
   b(0,.071,0,W-.17,.12,.73,walnut,softEdge)
   for(let j=0;j<count;j++){
@@ -309,7 +309,7 @@ function bakedFloor(w,d){
  }
  g.filter='blur('+Math.max(1,.09*sx)+'px)';g.fillStyle='rgba(37,26,18,.32)'
  if(state.show&&!exterior&&!isStack())for(let o of state.items){
- let [W,D]=[[2.46,.97],[2,2.22],[1.15,.8],[3,2.05],[2,.65],[.49,.49],[.95,.96],[2.86,.64],[2.2,.45],[1.5,.72],[1.15,.66],[.5,.75],[.54,.54],[1.35,.91],[.86,.8]][o.t]
+ let [W,D]=sizes[o.t]
  g.save();g.translate(o.x*scale,o.z*scale);g.rotate(-o.r*Math.PI/180);g.scale(o.size*scale,o.size*scale);g.fillRect(-W/2,-D/2,W,D);g.restore()
  }
  g.restore()

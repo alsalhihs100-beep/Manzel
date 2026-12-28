@@ -4,16 +4,16 @@ const themes=[
  {name:'دافئ',accent:'#607457',cloth:'#f3dec3',wood:'#a46b41'},
  {name:'عصري',accent:'#315169',cloth:'#b3b5b3',wood:'#423b37'}]
 let draft=null,speed=9,cinema=false
-function beginPreview(name){
+function beginPreview(name,initial=0){
  draft={name,yaw,tilt,base:JSON.stringify(state),style:0}
- showStyle(0)
+ showStyle(initial)
 }
 function showStyle(n){
  compareStyle.textContent="قبل";compareStyle.dataset.before=""
  delete draft.after;state=JSON.parse(draft.base)
  const ok=furnishHere(draft.name,n,true)
  if(ok!==true){say(ok);finishPreview(false);return}
- const hero=[...state.items].reverse().find(o=>o.autoRoom===draft.name&&[0,1,7,9,11,13].includes(o.t))
+ const hero=[...state.items].reverse().find(o=>o.autoRoom===draft.name&&[0,1,7,9,11,13,15,19,25,29,30].includes(o.t))
  if(hero&&Math.hypot(hero.x-px,hero.z-pz)>.5){yaw=Math.atan2(hero.x-px,pz-hero.z);tilt=-.19;draw()}
  draft.style=n
  cycleStyle.textContent='↻  '+themes[n].name
@@ -29,7 +29,7 @@ function finishPreview(commit){
  if(commit)save(()=>state=next)
  else build(true)
 }
-cycleStyle.onclick=()=>showStyle((draft.style+1)%3)
+cycleStyle.onclick=()=>showStyle((draft.style+1)%themes.length)
 cancelStyle.onclick=()=>finishPreview(false)
 acceptStyle.onclick=()=>finishPreview(true)
 function glow(){

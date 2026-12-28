@@ -261,3 +261,21 @@ body:is(.empty,.edit,.immersive,.previewing,.radial,.inspecting) #compactDock,bo
 body.walking #mapToggle{width:58px;height:58px;left:10px;top:14px}
 body:has(main.outside) #shots{top:84px}
 @media(max-width:350px){#compactDock button{padding:10px 8px}}
+#guide{display:none}
+body.walking:not(.immersive,.inspecting,.radial,.previewing,.placing):not(:has(#samples:not([hidden]),#tray:not([hidden]))) #guide{display:flex;position:fixed;bottom:24px;right:15px;z-index:5;width:73px;height:82px;flex-direction:column;gap:0;background:none;padding:0;filter:drop-shadow(0 4px 6px #18393335)}
+#guide span{margin-top:-10px;background:white;border-radius:18px;padding:3px 13px;color:#17483d;font-size:13px}
+#guide .wave{transform-origin:73px 85px;animation:wave 5s infinite}
+#guide .nod{transform-origin:50px 70px;animation:nod 4s infinite}
+#guide .eyes{transform-origin:50px 45px;animation:blink 4s infinite}
+@keyframes wave{0%,20%,100%{transform:rotate(0)}5%,15%{transform:rotate(-24deg)}10%{transform:rotate(6deg)}}
+@keyframes nod{50%{transform:rotate(-6deg) translateY(2px)}}
+@keyframes blink{0%,92%,98%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){#guide g{animation:none!important}}
+#sheetGuide{width:min(96vw,540px);margin:auto auto 0;border:none;border-radius:26px 26px 0 0;max-height:80dvh;padding:18px;background:#fff;color:#123d34}
+#sheetGuide .options{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#sheetGuide .options:last-child:not(:first-child){margin-top:16px;grid-template-columns:repeat(2,1fr)}
+#sheetGuide button{font-size:14px;white-space:normal;padding:11px 6px;flex-direction:column;background:#eff4f1;color:#163e36;border-radius:14px}
+#sheetGuide .picked{background:#164f40;color:white}
+#sheetGuide i{width:90%;height:17px;border-radius:9px}
+#sheetGuide h4{margin:16px 0 8px}
+#sheetGuide input{padding:12px;width:100%;border:1px solid #bfd4ce;border-radius:12px;font:inherit}
