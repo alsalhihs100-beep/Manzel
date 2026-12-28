@@ -24,7 +24,7 @@ function startScene(){
  scene.children[1].groundColor.set(0xf0f2f4);sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
  scene.children[1].intensity=(reflection?[1.12,.94,.55]:[1.73,1.4,.93])[n];scene.children[1].color.set([0xffffff,0xffe9db,0xa7bcd9][n])
  if(n===0&&!exterior){
-  scene.children[1].intensity=mode===walk?1.87:1.98
+  scene.children[1].intensity=mode===walk?2.12:1.98
   sun.color.set(0xfffdf9)
   scene.children[1].groundColor.set(0xffffff)
  }
@@ -53,7 +53,7 @@ function plaster(c){
  ct.fillStyle=grad;ct.fillRect(0,0,256,256);softenWall(ct)
  if(mode===walk&&!state.dark){let wash=ct.createLinearGradient(0,0,0,85);wash.addColorStop(0,'#66666625');wash.addColorStop(.18,'#ffffff75');wash.addColorStop(.56,'#ffffff10');wash.addColorStop(1,'#ffffff00');ct.fillStyle=wash;ct.fillRect(0,0,256,85)}
  for(let i=0;i<24000;i++){ct.fillStyle='#40404003';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
- let m=mat(c);m.envMapIntensity=.075;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.00055;cache.set(key,m);return m
+ let m=mat(c);m.envMapIntensity=.035;m.roughness=.93;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.00055;cache.set(key,m);return m
 }
 function construct([x,z,u,v],h,d){
  let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=mode===walk?c:!panel.hidden&&i===side?surface('#19a884'):edge
@@ -82,11 +82,12 @@ function construct([x,z,u,v],h,d){
  for(let j of [left,right])block(j,mid,.055,H,.11,frame)
  let n=[1,2,3,4][f.type];for(let j=1;j<n;j++)block(left+j*w/n,mid,.038,H,.082,frame)
  if(f.type===2)for(let y of [low+H/3,low+H*2/3])block(p,y,w,.032,.066,frame)
- if(state.show&&state.items.length&&mode===walk&&w>1.15&&plan.facades?.[i]){
+ if(mode===walk&&plan.facades?.[i]&&(f.drapes??(state.show&&state.items.length&&w>1.15))){
    const offset=plan.facades[i]*(d/2+.195)
-   for(const axis of [left+.08,right-.08])drape(x*scale+(axis*dx-offset*dz)/L,h/2,z*scale+(axis*dz+offset*dx)/L,Math.min(.53,w*.21),h-.09,a)
+   for(const axis of [left+.08,right-.08])drape(x*scale+(axis*dx-offset*dz)/L,h/2,z*scale+(axis*dz+offset*dx)/L,Math.min(.53,w*.21),h-.09,a,f.drapes===2)
  }
- let glass=surface('#a7d2df');glass.transparent=true;glass.opacity=.21;glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=false;for(let k=windowStart;k<world.children.length;k++)world.children[k].userData.windowId=state.windows.indexOf(f)
+ const tint=f.tint||0
+ let glass=surface(['#fafbfc','#645e59','#f5f6f4'][tint]);glass.transparent=true;glass.opacity=[.055,.33,.9][tint];glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=pane.receiveShadow=false;for(let k=windowStart;k<world.children.length;k++)world.children[k].userData.windowId=state.windows.indexOf(f)
  if(mode===walk&&state.light!==0){let lamp=new T.PointLight(0xffd6a0,2.8,4);lamp.position.copy(pane.position);if(world.children.filter(o=>o.isLight).length<3)world.add(lamp)}
  }
  part(at,l)
@@ -213,7 +214,8 @@ function paintColor(v){save(()=>{if(focusWall&&side>=0)finishSpan(side,-1,v);els
 function frame(v){frameColor=v;if(state.windows[currentWin])updateWin('c',v);else ui()}
 function updateWin(k,v){
  let f=state.windows[currentWin],l=wallsMeasure(f.i)
- if(k==='w'&&state.windows.some(q=>q!==f&&q.i===f.i&&Math.abs(q.pos-f.pos)*l<(q.w+v)/2+.04)){ui();return say('يتعارض العرض مع طاقة مجاورة')}
+ const center=k==='pos'?v:k==='w'?Math.max((v/2+.06)/l,Math.min(1-(v/2+.06)/l,f.pos)):f.pos
+ if((k==='pos'||k==='w')&&state.windows.some(q=>q!==f&&q.i===f.i&&Math.abs(q.pos-center)*l<(q.w+(k==='w'?v:f.w))/2+.04)){ui();return say('يتعارض العرض مع طاقة مجاورة')}
  save(()=>{f[k]=v;if(k==='w')f.pos=Math.max((v/2+.06)/l,Math.min(1-(v/2+.06)/l,f.pos));if(k==='sill')f.h=Math.min(f.h,state.h-v-.23);if(k==='h')f.sill=Math.min(f.sill,state.h-v-.23)})
 }
 function modify(k,v){save(()=>state.items[selected][k]=v)}

@@ -25,11 +25,12 @@ function streetscape(w,d){
  let n=state.light
  if(panorama.naturalWidth){
   let tex=new T.Texture(panorama);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.MirroredRepeatWrapping;tex.repeat.x=2;tex.needsUpdate=true
-  const rad=Math.max(56,Math.hypot(w,d)*1.5)
-  let sky=mesh(new T.CylinderGeometry(rad,rad,rad*1.12,96,1,true),new T.MeshBasicMaterial({map:tex,color:[0xffffff,0xffeadb,0x414665][n],side:T.BackSide}),w/2,rad*.49-1,d/2)
+  const inside=mode===walk
+  const rad=inside?Math.hypot(w,d)*.5+4:Math.max(56,Math.hypot(w,d)*1.5)
+  let sky=mesh(new T.CylinderGeometry(rad,rad,rad*1.12,96,1,true),new T.MeshBasicMaterial({map:tex,color:[0xffffff,0xffeadb,0x414665][n],side:T.BackSide}),w/2,inside?rad*.56-.32:rad*.49-1,d/2)
   sky.castShadow=sky.receiveShadow=false
  }
- if(datePalm.naturalWidth){
+ if(mode!==walk&&datePalm.naturalWidth){
   for(let [x,z,H] of [[-2,d+1,6.8],[w+2,d-.7,7.8],[-2,1,6],[w+2,2,5.8]]){
    let tex=new T.Texture(datePalm);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true
    let palm=mesh(new T.PlaneGeometry(H*datePalm.width/datePalm.height,H),new T.MeshBasicMaterial({map:tex,alphaTest:.42,side:T.DoubleSide,color:[0xffffff,0xffddbd,0x505264][n]}),x,H/2-.3,z)

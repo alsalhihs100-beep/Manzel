@@ -49,15 +49,29 @@ function openTools(){
  const title=document.createElement('strong');title.textContent='أدوات المنزل';toolbox.append(title)
  tool(toolbox,'إغلاق',()=>{})
  const grid=document.createElement('div');toolbox.append(grid)
- tool(grid,'مكتبة الأثاث',()=>guidePanel(true))
- if(window.SceneFile?.tour)tool(grid,'جولة Godot',()=>sendScene(true))
- tool(grid,'تصدير GLB',sendScene)
- const tools=[['الواجهة',front],['المجسّم',model],['تجوّل',walk],['التصميم',design],['الخامات',fabric],['المقاسات والجودة',config],['استعادة الزاوية',home],['تراجع',undo],['إعادة',redo],['مخطط جديد',upload]]
- if(mode===walk)tools.push(['تأثيث ذكي',smartRoom],['الغرفة التالية',nextRoom],['لقطة عالية الدقة',beauty],['سرعة المشي',pace],['الإنارة',power])
- if(exterior)tools.push(['تغيير المسافة',angle])
- for(const [label,node] of tools){tool(grid,label,()=>node.click());grid.lastChild.disabled=node.disabled}
- tool(grid,'وقت اليوم',()=>save(()=>{state.light=(state.light+1)%3;state.dark=false}))
- if(plan.bounds)tool(grid,'مقارنة المخطط',comparePlan)
+ const tabs=document.createElement('section');tabs.className='sections';grid.before(tabs)
+ function show(j){
+  grid.replaceChildren()
+  Array.from(tabs.children).forEach((e,k)=>e.classList.toggle('chosen',k===j))
+  function link(label,node){tool(grid,label,()=>node.click());grid.lastChild.disabled=node.disabled}
+  if(j===0){
+   tool(grid,'الأثاث',()=>guidePanel(true));link('التصميم',design)
+   if(mode===walk){link('تأثيث ذكي',smartRoom);link('الإنارة',power)}
+   link('تراجع',undo);link('إعادة',redo)
+  }else if(j===1){
+   if(window.SceneFile?.tour)tool(grid,'جولة Godot',()=>sendScene(true))
+   link('الواجهة',front);link('استعادة الزاوية',home)
+   if(mode===walk){link('الغرفة التالية',nextRoom);link('سرعة المشي',pace);link('لقطة عالية الدقة',beauty)}
+   if(exterior)link('تغيير المسافة',angle)
+   tool(grid,['نهار','غروب','ليل'][state.light]+' ↻',()=>save(()=>{state.light=(state.light+1)%3;state.dark=false}))
+  }else{
+   link('المقاسات والجودة',config);link('مخطط جديد',upload)
+   if(plan.bounds)tool(grid,'مقارنة المخطط',comparePlan)
+   tool(grid,'تصدير GLB',sendScene)
+  }
+ }
+ ;['تعديل','عرض','المشروع'].forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(j);tabs.append(b)})
+ show(0)
  toolbox.showModal()
 }
 tool(dock,'الأدوات',openTools)

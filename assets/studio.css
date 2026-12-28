@@ -279,3 +279,7 @@ body.walking:not(.immersive,.inspecting,.radial,.previewing,.placing):not(:has(#
 #sheetGuide i{width:90%;height:17px;border-radius:9px}
 #sheetGuide h4{margin:16px 0 8px}
 #sheetGuide input{padding:12px;width:100%;border:1px solid #bfd4ce;border-radius:12px;font:inherit}
+
+#toolbox .sections,#inspector .sections{display:flex;gap:3px;background:#edf2ef;padding:4px;border-radius:16px;margin:9px 0}
+#toolbox .sections button,#inspector .sections button{flex:1;padding:8px 3px;background:transparent;white-space:nowrap;font-size:13px;border-radius:12px}
+#toolbox .sections .chosen,#inspector .sections .chosen{background:#144e42;color:#fff}

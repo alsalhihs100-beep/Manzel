@@ -20,14 +20,14 @@ for(let j=0;j<pedestal.attributes.position.count;j++){
  p.setXYZ(j,x*k,p.getY(j),z*k)
 }
 pedestal.computeVertexNormals();pedestal.userData.fixed=true
-function drape(x,y,z,width,height,angle){
+function drape(x,y,z,width,height,angle,warm){
  const g=new T.PlaneGeometry(width,height,52,6),p=g.attributes.position
  for(let i=0;i<p.count;i++){
   const u=p.getX(i)/width+.5,v=p.getY(i)/height+.5
   p.setXYZ(i,p.getX(i)*(1-.12*v),p.getY(i),(.042-.012*v)*Math.sin(38*u+.42*v)+.007*Math.cos(77*u))
  }
  g.computeVertexNormals()
- const cloth=surface('#fff3dc',2);cloth.side=T.DoubleSide
+ const cloth=textile(warm?'#deceb7':'#ffffff');cloth.side=T.DoubleSide
  let curtain=mesh(g,cloth,x,y,z);curtain.rotation.y=angle
 }
 let reflection

@@ -94,9 +94,13 @@ function showInspector(){
   }
   const active=all?state.cladding:cladding(i),color=all?state.base:state.paint[i]||state.base
   option(g,'أبيض نقي',()=>save(()=>wallFinish(-1,'#ffffff')),active<0&&color==='#ffffff')
-  paint(active<0?color:null,c=>wallFinish(-1,c))
+  const tab=inspected.page??(active<0?0:1),nav=row('sections')
+  ;['دهان','كسوة'].forEach((n,j)=>option(nav,n,()=>inspected.page=j,tab===j))
+  if(!tab)paint(active<0?color:null,c=>wallFinish(-1,c))
+  else{
   const mats=row('mats')
   finishesList.forEach((n,j)=>swatch(mats,j,n,()=>wallFinish(j),active===j))
+  }
   const actions=row()
   option(actions,'نسخ التشطيب',()=>{copiedFinish={id:active,color};say('اختر الجدار الآخر ثم الصق التشطيب')})
   if(copiedFinish)option(actions,'لصق التشطيب',()=>save(()=>wallFinish(copiedFinish.id,copiedFinish.id<0?copiedFinish.color:null)))
@@ -113,12 +117,22 @@ function showInspector(){
   currentWin=i
   const win=state.windows[i]
   if(!win)return dismissTools()
+  const page=inspected.page||0,nav=row('sections')
+  ;['المظهر','المقاسات','الزجاج والستائر'].forEach((label,j)=>option(nav,label,()=>{inspected.page=j;objectTools.scrollTop=0},page===j))
+  if(page===0){
   choose(row(),winNames,win.type,v=>win.type=v)
   paint(win.c,c=>win.c=c)
+  option(row(),'إزالة النافذة',()=>{save(()=>state.windows.splice(i,1));dismissTools()})
+  }else if(page===1){
+  const L=wallsMeasure(win.i),margin=win.w/2+.06
+  if(L>margin*2+.05)slider('المركز (م)',win.pos*L,margin,L-margin,v=>updateWin('pos',v/L))
   slider('العرض بالمتر',win.w,.45,Math.min(4,wallsMeasure(win.i)-.14),v=>updateWin('w',v))
   slider('الارتفاع',win.h,.5,state.h-.15-.23,v=>updateWin('h',v))
   if(win.type!==3)slider('الجلسة',win.sill,.15,state.h-.8,v=>updateWin('sill',v))
-  option(row(),'إزالة النافذة',()=>{save(()=>state.windows.splice(i,1));dismissTools()})
+  }else{
+   choose(row(),['شفاف','دخاني','حليبي'],win.tint||0,j=>win.tint=j)
+   if(plan.facades?.[win.i])choose(row(),['بلا ستارة','أبيض','كتان'],win.drapes??(state.show&&state.items.length&&win.w>1.15?1:0),j=>win.drapes=j)
+  }
  }else if(kind==='door'){
   const style=state.jambs?.[i]||{}
   function jamb(k,v){state.jambs??={};state.jambs[i]={...style,[k]:v}}
