@@ -1,5 +1,5 @@
 // Extract thick, axis-aligned wall bands. Coordinates remain in image pixels until export.
-function traceWalls(data,w,h,k,mask){
+function traceWalls(data,w,h,k,mask,source){
  let blue=new Uint8Array(w*h),count=0
  for(let i=0;i<blue.length;i++){let j=i*4;if(data[j+2]>145&&data[j+2]-data[j]>63&&data[j+2]-data[j+1]>34){blue[i]=1;count++}}
  const ink=count>w*h*.019?blue:mask
@@ -42,9 +42,9 @@ function traceWalls(data,w,h,k,mask){
   let next=spans.find(o=>o.v===v&&o.p===p&&o.a>b)
   if(next&&next.a-b<=t*6.8)doors.push(seg(b,next.a))
  }
- return footprint(walls,doors,t+(ink===blue?2:0),w,h,k,data)
+ return footprint(walls,doors,t+(ink===blue?2:0),w,h,k,data,source)
 }
-function footprint(walls,doors,t,w,h,k,data){
+function footprint(walls,doors,t,w,h,k,data,source){
  const dist=([x,y],[a,b,c,d])=>{
   let dx=c-a,dy=d-b,r=Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
   return Math.hypot(x-a-r*dx,y-b-r*dy)
@@ -113,18 +113,47 @@ function footprint(walls,doors,t,w,h,k,data){
  if(floor.length<3||floor.length>95)return
  let X=floor.map(p=>p[0]),Y=floor.map(p=>p[1]),x=Math.min(...X),y=Math.min(...Y),W=Math.max(...X)-x,H=Math.max(...Y)-y
  if(W<90||H<90||!parts.some(p=>p.n>W*H*.04))return
- // Fit the drawing to a 10 cm modular grid near the assumed 20 cm wall thickness.
+ // Fit distances between wall axes instead of measuring raster thickness alone.
+ const columns=[...new Set(walls.filter(l=>l[0]===l[2]).map(l=>l[0]))].sort((a,b)=>a-b)
+ const rows=[...new Set(walls.filter(l=>l[1]===l[3]).map(l=>l[1]))].sort((a,b)=>a-b)
+ if(columns.length<2||rows.length<2)return
  let best=Infinity,unit=t*5
- for(let j=0;j<=120;j++){
-  let s=t*(4.7+j*.005),err=3*Math.abs(s/(5*t)-1)
-  for(let [a,b,c,d] of walls){
-   let v=((a===c?a-x:b-y)/s)*10
-   err+=Math.min(.32,Math.abs(v-Math.round(v)))
+ for(let j=0;j<=400;j++){
+  let s=t*(4+j*.005),err=3*Math.abs(s/(5*t)-1)
+  for(let list of [columns,rows])for(let v of list){
+   let n=(v-list[0])*10/s
+   err+=Math.min(.36,Math.abs(n-Math.round(n)))+.24*Math.abs(n-2*Math.round(n/2))
   }
   if(err<best){unit=s;best=err}
  }
- let width=Math.round(W/unit*10)/10,depth=Math.round(H/unit*10)/10
+ const edgeX=columns[0]-unit*.1,edgeY=rows[0]-unit*.1
+ if(Math.abs(edgeX-x)<t*.45)x=edgeX
+ if(Math.abs(edgeY-y)<t*.45)y=edgeY
+ const dimension=(axes,p,span)=>{
+  let length=(axes.at(-1)-p)/unit+.1
+  return Math.round((Math.abs(length-span/unit)<.12?length:span/unit)*10)/10
+ }
+ let width=dimension(columns,x,W),depth=dimension(rows,y,H)
  let convert=s=>s.map((v,i)=>Math.round(100*(v-(i%2?y:x))/unit)/100)
+ function align(v){
+  let nearest=Math.round(v*10)/10
+  return Math.abs(nearest-v)<.032?+nearest.toFixed(2):v
+ }
+ function segment(l){
+  let s=convert(l)
+  if(l[0]===l[2])s[0]=s[2]=align(s[0])
+  if(l[1]===l[3])s[1]=s[3]=align(s[1])
+  return s
+ }
+ // Rectangular rooms are measured between inner faces, excluding the door threshold.
+ function areaOf(p){
+  let a=p.n/(unit*unit),rw=(p.R-p.L+1)/unit,rd=(p.B-p.U+1)/unit
+  if(a/(rw*rd)>.972){
+   let edges=convert([p.L,p.U,p.R+1,p.B+1]).map(align)
+   return (edges[2]-edges[0])*(edges[3]-edges[1])
+  }
+  return a
+ }
  let external=l=>{
   let [a,b,c,d]=l,dx=c-a,dy=d-b,len=Math.hypot(dx,dy)
   for(let sign of [-1,1]){
@@ -154,7 +183,14 @@ function footprint(walls,doors,t,w,h,k,data){
    }
   }
  }
- const rooms=parts.map((p,i)=>[p.stair?'الدرج':('مساحة '+(i+1))+' · '+(p.n/(unit*unit)).toFixed(1)+' م²',...convert(p.mid)])
+ annotate(parts,ids,w,h,source)
+ for(let p of parts){
+  let area=p.n/unit**2
+  if(area>25&&p===parts[0]&&!p.label)p.label='صالة محتملة'
+  if(area<7&&['مجلس','غرفة نوم','نوم رئيسية','صالة','مطبخ'].includes(p.label))p.label=null
+  if(area>10&&['مغسلة','ممر','حمام','غرفة غسيل'].includes(p.label))p.label=null
+ }
+ const rooms=parts.map((p,i)=>[p.stair?'الدرج':(p.label||'مساحة '+(i+1))+' · '+areaOf(p).toFixed(1)+' م²',...convert(p.mid)])
  // Windows are suggested only on exterior runs that face a room.
  walls.forEach(([a,b,c,d],i)=>{
   let side=facades[i];if(!side)return
@@ -170,5 +206,5 @@ function footprint(walls,doors,t,w,h,k,data){
    windows.push({i,pos:(l+r)/(2*L),type:small?0:len>5?3:1,w:small?.7:Math.min(2.9,len*.51),h:small?.62:len>5?2.28:1.6,sill:small?1.6:.8,c:'#353839'})
   }
  })
- return {w:width,d:depth,thick:.2,bounds:[x/k,y/k,unit/k],walls:walls.map(convert),doors:doors.map(convert),rooms,floor:floor.map(convert),windows,entrances,facades,stairs}
+ return {w:width,d:depth,thick:.2,bounds:[x/k,y/k,unit/k],walls:walls.map(segment),doors:doors.map(segment),rooms,floor:floor.map(p=>convert(p).map(align)),windows,entrances,facades,stairs}
 }

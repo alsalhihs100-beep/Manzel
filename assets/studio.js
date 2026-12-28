@@ -1,25 +1,25 @@
-const $=id=>document.getElementById(id),floorColors=[0xe0d4bf,0xc59666,0xb0b1af,0xf4efe7,0x845638,0xd9cbb9],palette=['#f8f3e9','#d7c4aa','#a78468','#94543b','#738476','#375954','#617384','#303638'],fNames=['حجر','بلوط','إسمنت','رخام','جوز','تيرازو'],types=['كنبة','سرير','طاولة','سجادة','دولاب','نبتة','كرسي','مطبخ','تلفزيون','مكتب','مغسلة','مرحاض'],winNames=['مفرد','سحّاب','شبكي','بانوراما']
+const $=id=>document.getElementById(id),floorColors=[0xe0d4bf,0xc59666,0xb0b1af,0xf4efe7,0x845638,0xd9cbb9],palette=['#f8f3e9','#d7c4aa','#a78468','#94543b','#738476','#375954','#617384','#303638'],fNames=['حجر','بلوط','إسمنت','رخام','جوز','تيرازو','بورسلان رملي','كالاكاتا','بيترا داكن','حجر جيري','ميكروسمنت','زليج','باركيه جوز'],types=['كنبة','سرير','طاولة','سجادة','دولاب','نبتة','كرسي','مطبخ','تلفزيون','مكتب','مغسلة','مرحاض'],winNames=['مفرد','سحّاب','شبكي','بانوراما']
 let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add=-1,first=null,timer,cache=new Map(),ready=false,activePiece=-1
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
-function defaults(){return {items:[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:0,f:0,w:plan.w,h:3,show:true}}
+function defaults(){return {items:[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#f6f0e7',trim:'#926847',light:0,f:6,gloss:true,format:1,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
-function activate(id){key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state=JSON.parse(localStorage.getItem(key))||state}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
+function activate(id){key=(plan!==samplePlan&&plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state={...state,...JSON.parse(localStorage.getItem(key))}}catch{}historyBack=[];forward=[];selected=side=add=currentWin=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
-function recordSettings(){save(()=>{state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
+function recordSettings(){save(()=>{if(state.w!==+widthM.value)state.calibrated=true;state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{say('الحفظ غير متاح في هذا المتصفح')}undo.disabled=!historyBack.length;redo.disabled=!forward.length}
 function save(fn,render=true){historyBack.push(JSON.stringify(state));if(historyBack.length>45)historyBack.shift();forward=[];fn();persist();if(render){syncInputs();build(true);ui()}}
-function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.parse(a.pop());selected=side=add=-1;first=null;syncInputs();persist();build(true);ui()}
+function back(a,b){if(!a.length)return;b.push(JSON.stringify(state));state=JSON.parse(a.pop());selected=side=add=currentWin=-1;first=null;syncInputs();persist();build(true);ui()}
 undo.onclick=()=>back(historyBack,forward);redo.onclick=()=>back(forward,historyBack)
 function say(t){clearTimeout(timer);toast.textContent=t;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,2800)}
 function shift(){return !panel.hidden&&innerWidth>900?165:0}
-function switchMode(){panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=-1;first=null;persist()}
-function allWalls(){return plan.walls.concat(state.extra)}
+function switchMode(){panel.hidden=true;document.body.classList.remove('edit');document.querySelector('main').classList.toggle('tour',mode===walk);tools.hidden=mode!==model;selected=side=add=currentWin=-1;first=null;persist()}
+function allWalls(){return plan.walls.concat(state.extra,plan.doors.filter((_,i)=>state.closed?.[i]))}
 function inside(x,z){let yes=false;plan.floor.forEach(([u,v],i)=>{let [a,b]=plan.floor[(i+1)%plan.floor.length];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)yes=!yes});return yes}
 function lighting(){return [1,.92,.71][state.light]}
 function startScene(){
- const n=state.light;wood.color.set(state.trim);wall.color.set(state.base)
+ const n=state.light;document.body.dataset.light=n;wood.color.set(state.trim);wall.color.set(state.base)
  sun.position.set(...[[-8,11,7],[13,5,-6],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.15,2.4,.3][n]
  scene.children[1].intensity=[1.73,1.4,.93][n];scene.children[1].color.set([0xfffbf5,0xffe9db,0xa7bcd9][n])
 }
@@ -50,13 +50,25 @@ function plaster(c){
 function construct([x,z,u,v],h,d){
  let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=i===side?surface('#19a884'):edge
  function block(p,y,w,H,D,m,offset=0){if(w<=0||H<=0)return;let b=box(x*scale+p*dx/L-offset*dz/L,y,z*scale+p*dz/L+offset*dx/L,w,H,D,m,a);b.userData.wall=i;return b}
- function part(p,q){let w=q-p;if(w<=0)return;let t=(p+q)/2;block(t,h/2,w+.002,h,d,c);block(t,h,w+.004,.022,d+.004,cap);block(t,.05,w,.1,d+.028,surface('#b3a797'));block(t,h-.085,w,.09,d+.032,c)}
+ let finishId=cladding(i)
+ if(state.finishes?.[i]===undefined&&finishId<0&&mode===walk&&!state.paint[i]&&state.cladding===undefined){
+  if(l>2.45&&l<5)finishId=i%2?0:8
+  else finishId=3
+ }
+ function face(width,H){return finishId>=0&&!exterior?fittedWall(finishId,width,H,state.base):c}
+ function part(p,q){
+  let w=q-p;if(w<=0)return;let t=(p+q)/2
+  block(t,h/2,w+.002,h,d,face(w,h))
+  block(t,h,w+.004,.022,d+.004,cap)
+  if(mode===walk)lightingTrim(block,t,w,h,d)
+  else block(t,.05,w,.1,d+.028,surface('#b3a797'))
+ }
  let at=0
  for(let f of state.windows.filter(f=>f.i===i).sort((a,b)=>a.pos-b.pos)){
  let w=Math.min(f.w,l-.12),p=Math.min(l-.06-w/2,Math.max(.06+w/2,f.pos*l)),left=p-w/2,right=p+w/2,low=f.type===3?.15:Math.min(f.sill,h-1),top=Math.min(h-.23,low+f.h)
  if(left<at||w<.3)continue
  part(at,left);at=right;let frame=surface(f.c),mid=(low+top)/2,H=top-low
- block(p,low/2,w,low,d,c);block(p,.05,w,.1,d+.028,trim);block(p,(top+h)/2,w,h-top,d,c);block(p,h,w,.022,d+.004,cap)
+ block(p,low/2,w,low,d,face(w,low));block(p,.05,w,.1,d+.028,trim);block(p,(top+h)/2,w,h-top,d,face(w,h-top));block(p,h,w,.022,d+.004,cap)
  block(p,low-.03,w+.13,.06,d+.13,surface('#ded6c3',1))
  for(let y of [low,top])block(p,y,w,.06,.11,frame)
  for(let j of [left,right])block(j,mid,.055,H,.11,frame)
@@ -76,8 +88,7 @@ for(let j=0;j<roundGeo.attributes.position.count;j++){
 function decorate(h,w,d){
  if(state.show)state.items.forEach((o,id)=>piece(o,id))
  if(mode===walk){
- let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
- for(let [_,x,z] of plan.rooms){for(let a of [-.73,.73]){let b=mesh(tube,light,(x+a)*scale,h-.018,(z-.55)*scale);b.scale.set(.17,.032,.17)}}
+ addLuminaires(h)
  const l=new T.PointLight(0xffdfb2,state.light===2?6:2,8);world.add(l);l.userData.follow=true
  }
 }
@@ -112,7 +123,7 @@ const button=(label,action,on=false)=>'<button class="'+(on?'active':'')+'" oncl
 function colors(c,fn){return '<div class="palette">'+palette.map(v=>'<button aria-label="'+v+'" style="background:'+v+'" class="'+(v===c?'active':'')+'" onclick="'+fn+'(\''+v+'\')"></button>').join('')+'<input aria-label="لون مخصص" type="color" value="'+c+'" onchange="'+fn+'(this.value)"></div>'}
 function range(name,v,min,max,action){return '<label class="line">'+name+'<input type="range" min="'+min+'" max="'+max+'" step=".05" value="'+v+'" oninput="this.nextSibling.textContent=(+this.value).toFixed(2)" onchange="'+action+'"><span>'+v.toFixed(2)+'</span></label>'}
 function selectTab(i){tabN=i;selected=side=add=currentWin=-1;first=null;placingWindow=false;ui();build(true)}
-function paintColor(v){save(()=>{if(focusWall&&side>=0)state.paint[side]=v;else {state.base=v;state.paint={}}})}
+function paintColor(v){save(()=>{if(focusWall&&side>=0)state.paint[side]=v;else {state.base=v;state.paint={};state.cladding=-1;state.finishes={}}})}
 function frame(v){frameColor=v;if(state.windows[currentWin])updateWin('c',v);else ui()}
 function updateWin(k,v){
  let f=state.windows[currentWin],l=wallsMeasure(f.i)
@@ -140,12 +151,12 @@ function ui(){
  }else h+='<div class="choose">'+(plan===samplePlan||plan.windows?button('توزيع مقترح','save(()=>state.windows=plan.windows?JSON.parse(JSON.stringify(plan.windows)):presets())'):'')+button('إزالة الطوايق','save(()=>state.windows=[])')+'</div>'
  h+='<p>الطوايق اختيارات تصميمية. لم تظهر مواقعها في الصورة الأصلية.</p>'
  }else if(tabN===2){
- h+='<div class="choose">'+button('كل الجدران','focusWall=false;side=-1;ui();build(true)',!focusWall)+button('جدار واحد','focusWall=true;ui()',focusWall)+'</div>'+(focusWall&&side<0?'<p>المس الجدار أولًا</p>':colors(state.paint[side]||state.base,'paintColor'))+'<b>الأرضية</b><div class="cards">'+fNames.map((t,i)=>button('<i style="background:linear-gradient(135deg,#ffffff31,#0001),#'+floorColors[i].toString(16)+'"></i>'+t,'save(()=>state.f='+i+')',i===state.f)).join('')+'</div><b>الإضاءة</b><div class="choose">'+['نهار','غروب','ليل'].map((v,i)=>button(v,'save(()=>state.light='+i+')',state.light===i)).join('')+'</div>لون إطارات الأبواب'+colors(state.trim,'setTrim')
+ h+='<div class="choose">'+button('كل الجدران','focusWall=false;side=-1;ui();build(true)',!focusWall)+button('جدار واحد','focusWall=true;ui()',focusWall)+'</div>'+finishControls()+(focusWall&&side<0?'<p>المس الجدار أولًا</p>':colors(state.paint[side]||state.base,'paintColor'))+'<b>الأرضية</b><div class="cards">'+fNames.slice(0,6).map((t,i)=>button('<i style="background:linear-gradient(135deg,#ffffff31,#0001),#'+floorColors[i].toString(16)+'"></i>'+t,'save(()=>state.f='+i+')',i===state.f)).join('')+'</div>'+tileControls()+'<b>الإضاءة</b><div class="choose">'+['نهار','غروب','ليل'].map((v,i)=>button(v,'save(()=>state.light='+i+')',state.light===i)).join('')+'</div>لون إطارات الأبواب'+colors(state.trim,'setTrim')
  }else{
  h+='<p>المس نقطتين على الأرضية لبناء جدار. المس جدارًا لتعرف طوله أو تحذفه إذا كان مضافًا.</p>'
  if(first)h+=button('إلغاء نقطة البداية','selectTab(3)')
- if(side>=0)h+='<div class="line">طول الجدار '+wallsMeasure(side).toFixed(2)+' م'+(side>=plan.walls.length?button('حذف','deleteWall()'):'')+'</div>'
- h+=range('ارتفاع الجدران',state.h,2.3,5,'save(()=>state.h=+this.value)')+'<div class="choose">'+button('المقاسات','options.showModal()')+button('مقارنة بالصورة','comparePlan()')+'</div><p>القياسات تقريبية. عرض البيت يضبط مقياس المخطط كله. تُحفظ اختياراتك في هذا المتصفح.</p>'
+ if(side>=0)h+='<div class="line">طول الجدار '+wallsMeasure(side).toFixed(2)+' م'+(side>=plan.walls.length&&side<plan.walls.length+state.extra.length?button('حذف','deleteWall()'):'')+'</div>'
+ h+=range('ارتفاع الجدران',state.h,2.3,5,'save(()=>state.h=+this.value)')+'<div class="choose">'+button('المقاسات','options.showModal()')+button('مقارنة بالصورة','comparePlan()')+'</div><p>القياسات تقريبية. عرض البيت يضبط مقياس المخطط كله. تُحفظ اختياراتك على هذا الجهاز.</p>'
  }
  catalog.innerHTML=h
 }
@@ -158,7 +169,7 @@ function removeItem(){save(()=>{state.items.splice(selected,1);selected=-1})}
 function winType(i){windowType=i;placingWindow=true;if(state.windows[currentWin])updateWin('type',i);else{ui();say('المس الجدار لوضع الطاقه')}}
 function removeWin(){save(()=>{state.windows.splice(currentWin,1);currentWin=side=-1})}
 function deleteWall(){save(()=>{state.extra.splice(side-plan.walls.length,1);state.windows=state.windows.filter(f=>f.i!==side);for(let f of state.windows)if(f.i>side)f.i--;delete state.paint[side];for(let i=side+1;i<=allWalls().length;i++){if(state.paint[i]){state.paint[i-1]=state.paint[i];delete state.paint[i]}}side=-1})}
-design.onclick=()=>{if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.34;zoom=innerWidth<=900?1:Math.min(1,(innerWidth-365)/view.clientHeight);selectTab(0)}
+design.onclick=()=>{if(!panel.hidden)return closePanel.onclick();facadeMode(false);panel.hidden=false;document.body.classList.add('edit');yaw=.14;tilt=1.34;zoom=1;selectTab(0)}
 closePanel.onclick=()=>{switchMode();build()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function hit(e){
@@ -207,31 +218,11 @@ view.onpointermove=e=>{
  if(!press)moving(e)
 }
 view.onpointerup=view.onpointercancel=e=>{up(e);if(press&&e.type==='pointerup')tap(e);else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
-function comparePlan(){
- let preview=$('overlay'),W=sheet.naturalWidth,H=sheet.naturalHeight
- preview.width=W;preview.height=H
- let g=preview.getContext('2d'),example=plan===samplePlan
- g.drawImage(sheet,0,0)
- if(example||plan.bounds){
- let [x,z,s]=example?[30,30,100]:plan.bounds
- g.translate(x,z);g.scale(s,s);g.lineWidth=.045
- allWalls().forEach(([a,b,c,d],j)=>{g.strokeStyle=j<plan.walls.length?'#ffb100':'#00ab83';g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()})
- }
- compare.showModal()
-}
-
-document.body.insertAdjacentHTML('beforeend','<dialog id="compare" class="large"><div class="title">مطابقة الجدران<button onclick="compare.close()">×</button></div><canvas id="overlay"></canvas><p>الأصفر محور الجدار في المجسّم، والأخضر إضافاتك. راجع الفتحات قبل اعتماد المقاسات.</p></dialog>')
-
-activate('sample');change(model)
+function comparePlan(){change(flat)}
 function bakedFloor(w,d){
- const base=tile(),c=document.createElement('canvas'),N=renderer.isWebGLRenderer?1536:768
+ const c=document.createElement('canvas'),N=renderer.isWebGLRenderer?2048:768
  c.width=c.height=N;let g=c.getContext('2d'),sx=N/w,sy=N/d
- g.fillStyle='#'+base.color.getHexString();g.fillRect(0,0,N,N)
- if(base.map){
- let img=base.map.image,tw=sx*2.3,th=sy*2.3
- for(let y=0;y<N;y+=th)for(let x=0;x<N;x+=tw)g.drawImage(img,x,y,tw+1,th+1)
- g.globalCompositeOperation='multiply';g.fillStyle='#'+base.color.getHexString();g.fillRect(0,0,N,N);g.globalCompositeOperation='source-over'
- }
+ floorSurface(g,N,sx,sy)
  g.save();g.scale(sx,sy)
  for(let [blur,opacity,width] of [[.23,.29,.32],[.055,.42,.205]]){
  g.filter='blur('+Math.max(1,blur*sx)+'px)';g.strokeStyle='rgba(48,30,17,'+opacity+')';g.lineWidth=width*scale
@@ -243,7 +234,7 @@ function bakedFloor(w,d){
  g.save();g.translate(o.x*scale,o.z*scale);g.rotate(-o.r*Math.PI/180);g.scale(o.size*scale,o.size*scale);g.fillRect(-W/2,-D/2,W,D);g.restore()
  }
  g.restore()
- let m=mat(0xffffff),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;m.map=map;m.roughness=state.f===3?.27:.65
+ let m=mat(0xffffff),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;m.map=map;m.roughness=state.gloss?.19:.72;m.bumpMap=map;m.bumpScale=.001
  if(!renderer.isWebGLRenderer)m.userData.pixels=g.getImageData(0,0,N,N).data
  return m
 }

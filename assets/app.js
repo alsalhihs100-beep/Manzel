@@ -1,6 +1,9 @@
 const icons={cube:"M12 2 22 7.5V17L12 22 2 17V7.5ZM2 7.5 12 13 22 7.5M12 13V22",foot:"M14 4a1.6 1.6 0 1 0 .01 0M6 13l2-4 4-1 3 5 4 1M12 8l-2 7-5 6M10 15l5 2 1 5",plan:"M3 3H21V21H3ZM11 3V10M11 15V21M11 12H21M3 14H7",up:"M12 16V3M6 9l6-6 6 6M3 15v6h18v-6",plus:"M4 12H20M12 4V20",minus:"M4 12H20",reset:"M4 4V10H10M4 10a8 8 0 1 1 1 7",settings:"M3 7H8M12 7H21M3 17H13M17 17H21M8 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",full:"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"}
 document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><path d="'+icons[b.dataset.i]+'"/></svg>'))
 const samplePlan={w:6,d:5,floor:[[0,0],[6,0],[6,5],[0,5]],walls:[[0,.1,6,.1],[.1,0,.1,5],[5.9,0,5.9,5],[0,4.9,2.5,4.9],[3.5,4.9,6,4.9]],doors:[[2.5,4.9,3.5,4.9]],rooms:[['غرفة تجريبية',3,4.45]]}
+samplePlan.facades=[1,-1,1,-1,-1]
+samplePlan.entrances=[-1]
+samplePlan.windows=[{i:0,pos:.5,type:1,w:2,h:1.45,sill:.85,c:'#393836'},{i:1,pos:.5,type:1,w:1.65,h:1.5,sill:.8,c:'#393836'},{i:3,pos:.49,type:1,w:1.25,h:1.5,sill:.8,c:'#393836'},{i:4,pos:.5,type:1,w:1.25,h:1.5,sill:.8,c:'#393836'}]
 const T=THREE,renderer=view.getContext("webgl2",{alpha:true,antialias:true})?new T.WebGLRenderer({canvas:view,alpha:true,antialias:true}):software(),camera=new T.PerspectiveCamera(38,1,.025,600),scene=new T.Scene(),world=new T.Group()
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(world,new T.HemisphereLight(0xfff9ee,0xe5dfd5,2.05))
@@ -24,39 +27,49 @@ function build(keep=false){
  function strip(y,L,H,D,m){box(x0,y,z0,L,H,D,m,a)}
  let thick=(plan.thick||.2)*scale
  if(door){
- for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,wood,a)
- strip(2.15,l,.075,thick+.045,wood)
+ let jamb=mode===walk?surface(state.trim,0):wood
+ for(let [i,j] of [[x,z],[u,v]]){
+  box(i*scale,1.08,j*scale,.079,2.16,thick+.052,jamb,a)
+  if(mode===walk)box(i*scale,1.08,j*scale,.093,2.16,thick+.019,surface('#473324'),a)
+ }
+ strip(2.15,l+.079,.075,thick+.052,jamb)
+ if(mode===walk){
+  strip(2.198,l+.079,.018,thick+.02,surface('#473324'))
+  lightingTrim((p,y,w,H,D,m,off=0)=>{if(y>2.2)box(x0-off*Math.sin(a),y,z0+off*Math.cos(a),w,H,D,m,a)},0,l,h,thick)
+ }
  if(mode===walk||exterior)strip((h+2.18)/2,l,h-2.18,thick,wall)
  }else{construct([x,z,u,v],h,thick)}
  }
- allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
+ allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach((s,i)=>{if(!state.closed?.[i])segment(s,true)})
  if(exterior)facade(shape,w,d,h);else{addStairs();decorate(h,w,d)}
  let ground=mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.16}),0,exterior?-.52:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
  sizeTag.textContent=w.toFixed(2)+' × '+d.toFixed(2)+' م  ·  ارتفاع '+h+' م'
- if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=' · تقديري'}
+ if(plan!==samplePlan){nameTag.textContent=exterior?'واجهة مقترحة':'توزيع المساحات';sizeTag.textContent+=state.calibrated?' · مقياس يدوي':' · تقديري'}
  notice.textContent=plan===samplePlan?'غرفة تجريبية. ارفع صورة مخططك من جهازك لتبدأ تصميم بيتك.':'الأبعاد تقريبية. راجع العرض مع الصورة الأصلية. الواجهة والطوايق وارتفاع السقف مقترحات قابلة للتعديل. عدد المساحات المكتشفة '+plan.rooms.length
- places.innerHTML=plan.rooms.map(([label],i)=>'<option value="'+i+'">'+label.replace(/([0-9.]+) م²/,(_,a)=>(a*scale*scale).toFixed(1)+" م²")+'</option>').join('')
- if(keep){places.value=room;draw()}else reset()
+ places.replaceChildren()
+ plan.rooms.forEach(([name],i)=>{let opt=document.createElement('option');opt.value=String(i);opt.textContent=roomLabel(name,i);places.append(opt)})
+ workspaceUI()
+ if(keep){places.value=room||"0";draw()}else reset()
 }
 function draw(){
- let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
+ let w=view.clientWidth,h=view.clientHeight;if(!w||!h||mode===flat)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  camera.aspect=w/h;roof.visible=mode===walk
  if(mode===walk){camera.fov=77;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
- else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:2.72):2.35)*Math.max(1.09,1.01/camera.aspect)/zoom
- camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),w<=720?-12:38,w,h)}
+ else{camera.fov=36;let size=Math.max(plan.w,plan.d)*scale;let r=(exterior?Math.max(size*1.52,(size+4.1)*2.04/camera.aspect):size*2.35*Math.max(1.09,1.01/camera.aspect))/zoom
+ camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,0,0,w,h)}
  for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
-function reset(){zoom=1;camera.clearViewOffset();yaw=exterior?-.51:.38;tilt=exterior?.275:1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){resetPaper();zoom=1;camera.clearViewOffset();yaw=exterior?-.44:.38;tilt=exterior?.176:1.01;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=-.68;tilt=-.025}draw()}
 shellView.onclick=()=>change(model,!exterior)
-function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=plan===samplePlan||m!==model;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
+function change(m,out=false){facadeMode(m===model&&out);shellView.hidden=!plan.facades||m!==model;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
 places.onchange=reset;home.onclick=()=>{sheet.style.transform='';reset()}
 config.onclick=()=>options.showModal();params.onsubmit=e=>{e.preventDefault();options.close();recordSettings();build()}
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>fail('المتصفح لا يدعم ملء الشاشة'))
-function zoomBy(k){zoom=Math.max(.55,Math.min(5,zoom*k));if(mode===flat)sheet.style.transform='scale('+zoom+')';else draw()}
+function zoomBy(k){zoom=Math.max(mode===flat?1:.55,Math.min(5,zoom*k));if(mode===flat)positionPaper();else draw()}
 plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(.8333)
 let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
@@ -76,7 +89,9 @@ function analyze(im){
  for(let i=0;i<w*h;i++){let j=i*4;mask[i]=data[j]+data[j+1]+data[j+2]<612;sum[i]=mask[i]+(i%w?sum[i-1]:0)+(i>=w?sum[i-w]:0)-(i>=w&&i%w?sum[i-w-1]:0)}
  function avg(i,a,b){let l=i-b*w-a-1,r=i+b*w+a;return (sum[r]-sum[r-2*a-1]-sum[l+2*a+1]+sum[l])/((2*a+1)*(2*b+1))}
  for(let y=13;y<h-13;y++)for(let x=13;x<w-13;x++){let i=x+y*w,n=tree,f=[mask[i],avg(i,2,2),avg(i,12,1),avg(i,1,12),avg(i,4,4)];while(typeof n!=='number')n=n[f[n[0]]<=n[1]?2:3];mask[i]=n}
- let traced=traceWalls(data,w,h,k,mask);if(traced&&traced.w>=3&&traced.w<=100)return traced
+ let q=Math.min(1,1600/Math.max(im.width,im.height))
+ c.width=Math.round(im.width*q);c.height=Math.round(im.height*q);ctx.drawImage(im,0,0,c.width,c.height)
+ let traced=traceWalls(data,w,h,k,mask,ctx.getImageData(0,0,c.width,c.height));if(traced&&traced.w>=3&&traced.w<=100)return traced
  let lines=[],doors=[]
  for(let v of [0,1]){
  let groups=[]
@@ -106,20 +121,20 @@ let url
 file.onchange=async()=>{
  let f=file.files[0];if(!f)return
  let src=URL.createObjectURL(f),im=new Image();im.src=src
- try{say('جاري بناء المجسّم على جهازك…');await im.decode();let p=analyze(im)
+ try{start.disabled=upload.disabled=true;start.textContent='جاري بناء البيت…';say('جاري بناء المجسّم على جهازك…');await im.decode();let p=analyze(im)
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
  plan=p;activate(fingerprint(pixels(im)))
- if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,!!plan.facades);say(plan.facades?'تم البناء · اضغط كشف السقف لرؤية الداخل':'نموذج تقريبي · راجع المقاسات')
- }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value=''
+ if(url)URL.revokeObjectURL(url);sheet.src=url=src;nameTag.textContent=plan===samplePlan?'غرفة تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,!!plan.facades);openProject();say(plan.facades?'تم البناء · اختر الداخل لكشف السقف':'نموذج تقريبي · راجع المقاسات')
+ }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}finally{file.value='';start.disabled=upload.disabled=false;start.textContent='ارفع مخططك'}
 }
-sample.onclick=()=>{plan=samplePlan;activate('sample');sheet.src='demo.svg';heightM.value=3;syncInputs();nameTag.textContent='غرفة تجريبية';options.close();change(model)}
+sample.onclick=()=>{plan=samplePlan;activate('sample');sheet.src='demo.svg';heightM.value=3;syncInputs();nameTag.textContent='غرفة تجريبية';options.close();change(model,true)}
 function software(){
  const ctx=view.getContext('2d')
  return {shadowMap:{},setPixelRatio(){},getPixelRatio(){return 1},setSize(w,h){view.width=w;view.height=h},render(scene,cam){
  let w=view.width,h=view.height,img=ctx.createImageData(w,h),pixels=img.data,depth=new Float32Array(w*h)
  cam.updateMatrixWorld();world.updateMatrixWorld(true)
- let raw=null,isWall=false;let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+ let raw=null,swatch=null,isWall=false;let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
  function tri(a,b,c,rgb,tex){
  let ax=a.x,ay=a.y,bx=b.x-ax,by=b.y-ay,cx=c.x-ax,cy=c.y-ay,det=bx*cy-by*cx;if(Math.abs(det)<.001)return
  let x0=Math.max(0,Math.ceil(Math.min(ax,b.x,c.x))),x1=Math.min(w-1,Math.max(ax,b.x,c.x)),y0=Math.max(0,Math.ceil(Math.min(ay,b.y,c.y))),y1=Math.min(h-1,Math.max(ay,b.y,c.y))
@@ -128,13 +143,14 @@ function software(){
  let d=t*a.z+u*b.z+v*c.z,i=y*w+x;if(d<=depth[i])continue;depth[i]=d
  let k=1
  if(isWall){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d;k=.84+.19*V-.22*Math.exp(-V*21)-.12*Math.exp((V-1)*24)+.09*Math.sin(U*16)*Math.pow(V,4)}
+ if(swatch){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d,j=4*((Math.abs(U*511)|0)%512+512*((Math.abs((1-V)*511)|0)%512));for(let q=0;q<3;q++)pixels[4*i+q]=rgb[q]*swatch[j+q]*k/255;pixels[4*i+3]=255;continue}
  if(raw){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d,j=4*((Math.abs(U*512)|0)%512+512*((Math.abs(V*512)|0)%512));k*=.45+.60*raw[j]/255}
  if(tex){let X=(a.u*t+b.u*u+c.u*v)/d,Y=(a.v*t+b.v*u+c.v*v)/d,j=4*(Math.min(767,Math.max(0,Math.floor(X*768)))+768*Math.min(767,Math.max(0,Math.floor((1-Y)*768))));pixels[4*i]=tex[j]*rgb[0]/255;pixels[4*i+1]=tex[j+1]*rgb[1]/255;pixels[4*i+2]=tex[j+2]*rgb[2]/255;pixels[4*i+3]=255;continue}
  pixels[4*i]=rgb[0]*k;pixels[4*i+1]=rgb[1]*k;pixels[4*i+2]=rgb[2]*k;pixels[4*i+3]=255
  }}
  for(let obj of world.children){
  if(obj.material?.transparent||!obj.isMesh||!obj.visible||obj.material.isShadowMaterial)continue
- raw=obj.material.userData.raw;isWall=obj.userData.wall!=null&&obj.scale.y>1&&obj.scale.x>.35;let g=obj.geometry===roundGeo&&mode!==walk?boxGeo:obj.geometry,pos=g.attributes.position,idx=g.index,m=new T.Matrix4().multiplyMatrices(vp,obj.matrixWorld),tex=obj.material.userData.pixels,col=obj.material.color.clone();col.convertLinearToSRGB()
+ swatch=obj.material.userData.swatch;raw=obj.material.userData.raw;isWall=obj.userData.wall!=null&&obj.scale.y>1&&obj.scale.x>.35;let g=obj.geometry===roundGeo&&mode!==walk?boxGeo:obj.geometry,pos=g.attributes.position,idx=g.index,m=new T.Matrix4().multiplyMatrices(vp,obj.matrixWorld),tex=obj.material.userData.pixels,col=obj.material.color.clone();col.convertLinearToSRGB()
  for(let i=0;i<(idx?idx.count:pos.count);i+=3){
  let ix=j=>idx?idx.getX(i+j):i+j,n=new T.Vector3().fromBufferAttribute(g.attributes.normal,ix(0)).transformDirection(obj.matrixWorld);if(g===boxGeo&&n.dot(new T.Vector3().subVectors(cam.position,new T.Vector3().setFromMatrixPosition(obj.matrixWorld)))<0)continue
  let lum=.77+.21*n.y-.12*n.x+.07*n.z
@@ -159,11 +175,4 @@ function software(){
  }
  ctx.putImageData(img,0,0)
  }}
-}
-window.backManzel=()=>{
- const dialog=document.querySelector('dialog[open]')
- if(dialog){dialog.close();return true}
- if(!panel.hidden){closePanel.click();return true}
- if(mode!==model){change(model);return true}
- return false
 }

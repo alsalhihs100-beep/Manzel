@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="sa.manzel.studio" android:versionName="1.1.0" android:versionCode="2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="sa.manzel.materials" android:versionName="2.0.0" android:versionCode="3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-  <application android:label="منزل" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true" android:supportsRtl="true" android:theme="@style/ThemeManzel">
-    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+  <application android:label="منزل الخامات" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true" android:supportsRtl="true" android:theme="@style/ThemeManzel">
+    <activity android:name="sa.manzel.studio.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
