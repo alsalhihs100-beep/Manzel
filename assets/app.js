@@ -80,7 +80,7 @@ function draw(){
  syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  document.body.classList.toggle("walking",mode===walk);angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
- if(mode===walk){camera.clearViewOffset();camera.fov=2*Math.atan(Math.tan(77*Math.PI/360)/zoom)*180/Math.PI;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
+ if(mode===walk){camera.near=.09;camera.clearViewOffset();camera.fov=2*Math.atan(Math.tan(77*Math.PI/360)/zoom)*180/Math.PI;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
  else if(exterior){streetCamera();camera.clearViewOffset()}
  else if(isStack()){
   camera.fov=42

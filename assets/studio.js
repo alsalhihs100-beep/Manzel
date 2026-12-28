@@ -24,9 +24,9 @@ function startScene(){
  scene.children[1].groundColor.set(0xf0f2f4);sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
  scene.children[1].intensity=(reflection?[1.12,.94,.55]:[1.73,1.4,.93])[n];scene.children[1].color.set([0xffffff,0xffe9db,0xa7bcd9][n])
  if(n===0&&!exterior){
-  scene.children[1].intensity=mode===walk?1.52:1.98
+  scene.children[1].intensity=mode===walk?1.87:1.98
   sun.color.set(0xfffdf9)
-  scene.children[1].groundColor.set(0xf2f5fb)
+  scene.children[1].groundColor.set(0xffffff)
  }
  if(mode===walk&&!state.dark)scene.children[1].intensity*=.55+.45*(state.brightness??1)
 }
@@ -49,10 +49,10 @@ function plaster(c){
  let key='plaster'+c+(mode===walk&&!state.dark?'lit':'');if(cache.has(key))return cache.get(key)
  let can=document.createElement('canvas');can.width=can.height=256;let ct=can.getContext('2d')
  let grad=ct.createLinearGradient(0,0,0,256)
- for(let [p,col] of [[0,'#c4c6ca'],[.045,'#f4f5f7'],[.18,'#ffffff'],[.76,'#fafbfd'],[.95,'#e6e9ec'],[1,'#acafb3']])grad.addColorStop(p,col)
+ for(let [p,col] of [[0,'#dcdcdc'],[.045,'#fafafa'],[.18,'#ffffff'],[.76,'#fdfdfd'],[.95,'#ededed'],[1,'#c2c2c2']])grad.addColorStop(p,col)
  ct.fillStyle=grad;ct.fillRect(0,0,256,256);softenWall(ct)
- if(mode===walk&&!state.dark){let wash=ct.createLinearGradient(0,0,0,85);wash.addColorStop(0,'#4d56645a');wash.addColorStop(.18,'#fffefc75');wash.addColorStop(.56,'#ffffff10');wash.addColorStop(1,'#ffffff00');ct.fillStyle=wash;ct.fillRect(0,0,256,85)}
- for(let i=0;i<24000;i++){ct.fillStyle='#393e4405';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
+ if(mode===walk&&!state.dark){let wash=ct.createLinearGradient(0,0,0,85);wash.addColorStop(0,'#66666625');wash.addColorStop(.18,'#ffffff75');wash.addColorStop(.56,'#ffffff10');wash.addColorStop(1,'#ffffff00');ct.fillStyle=wash;ct.fillRect(0,0,256,85)}
+ for(let i=0;i<24000;i++){ct.fillStyle='#40404003';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
  let m=mat(c);m.envMapIntensity=.075;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.00055;cache.set(key,m);return m
 }
 function construct([x,z,u,v],h,d){
@@ -104,17 +104,17 @@ function decorate(h,w,d){
  if(fine&&renderer.isWebGLRenderer&&!state.dark){
   const room=plan.rooms[+places.value||0]||plan.rooms[0]
   const x=room[1]*scale,z=room[2]*scale
-  const light=new T.SpotLight(0xfffaf0,11*(state.brightness??1),7,1.22,.86,2);light.userData.keyLight=true
+  const light=new T.SpotLight(0xffffff,9*(state.brightness??1),7,1.22,.86,2);light.userData.keyLight=true
   light.position.set(x+.9,h-.21,z-.6)
   light.target.position.set(x,.1,z)
   light.castShadow=true;light.shadow.mapSize.set(1024,1024)
-  light.shadow.bias=-.0003;light.shadow.normalBias=.008
+  light.shadow.camera.near=.24;light.shadow.bias=-.00065;light.shadow.normalBias=.022
   world.add(light,light.target)
  }
  const lightStart=world.children.length;if(state.show)roomLighting(h)
  if(!state.show||!state.ceiling?.length)addLuminaires(h)
  for(let k=lightStart;k<world.children.length;k++)if(world.children[k].isMesh)world.children[k].userData.lamp=true
- const l=new T.PointLight(state.light===0?0xf8fbff:0xffdfb2,state.dark?.12:state.light===2?4:.75,8);world.add(l);l.userData.follow=true;if(!state.dark)l.intensity*=state.brightness??1
+ const l=new T.PointLight(state.light===0?0xffffff:0xffdfb2,state.dark?.12:state.light===2?4:.75,8);world.add(l);l.userData.follow=true;if(!state.dark)l.intensity*=state.brightness??1
  }
 }
 function piece(o,id){

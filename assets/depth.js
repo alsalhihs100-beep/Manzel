@@ -5,14 +5,15 @@ function contactShadows(){
  if(!contactPass){
   const target=new T.WebGLRenderTarget(2,2)
   target.depthTexture=new T.DepthTexture(2,2,T.UnsignedIntType)
-  const depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
+  const depth=new T.MeshNormalMaterial({side:T.DoubleSide})
   const planeScene=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const shader=new T.ShaderMaterial({
-   uniforms:{depthMap:{value:target.depthTexture},inverseP:{value:new T.Matrix4()},focal:{value:new T.Vector2()}},
+   uniforms:{normalMapView:{value:target.texture},depthMap:{value:target.depthTexture},inverseP:{value:new T.Matrix4()},focal:{value:new T.Vector2()}},
    depthTest:false,depthWrite:false,transparent:false,toneMapped:false,
    vertexShader:'varying vec2 coord; void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:`
-    uniform sampler2D depthMap;
+    uniform highp sampler2D depthMap;
+    uniform highp sampler2D normalMapView;
     uniform mat4 inverseP;
     uniform vec2 focal;
     varying vec2 coord;
@@ -22,7 +23,7 @@ function contactShadows(){
     }
     void main(){
      vec3 p=pointAt(coord);
-     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+     vec3 n=normalize(texture2D(normalMapView,coord).rgb*2.-1.);
      if(p.z< -18.)discard;
      float a=fract(dot(floor(gl_FragCoord.xy),vec2(.754878,.56984)))*6.283185;
      vec2 dir=vec2(cos(a),sin(a));
@@ -33,10 +34,10 @@ function contactShadows(){
       dir=mat2(-.7374,.67549,-.67549,-.7374)*dir;
       vec3 d=pointAt(uv)-p;
       float len=length(d);
-      blocked+=max(0.,(dot(n,d)-.002)/max(len,.001)-.06)*(1.-smoothstep(.02,.56,len));
+      blocked+=max(0.,(dot(n,d)-.006)/max(len,.001)-.085)*(1.-smoothstep(.02,.56,len));
      }
-     float vignette=dot(coord-.5,coord-.5)*.13;
-     gl_FragColor=vec4(.018,.012,.009,min(.68,blocked*.087)+vignette);
+     float vignette=dot(coord-.5,coord-.5)*.045;
+     gl_FragColor=vec4(.012,.012,.012,min(.43,blocked*.061)+vignette);
     }`
   })
   planeScene.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
@@ -54,7 +55,7 @@ function contactShadows(){
      float ao=texture2D(mask,coord).a*4.;
      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
        ao+=texture2D(mask,coord+vec2(float(i),float(j))*delta).a;
-     gl_FragColor=vec4(.018,.012,.009,ao/13.);
+     gl_FragColor=vec4(.012,.012,.012,ao/13.);
     }`
   })
   finishScene.add(new T.Mesh(new T.PlaneGeometry(2,2),finish))

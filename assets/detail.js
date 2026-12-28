@@ -16,8 +16,8 @@ function renderPreset(){
  const budget=fine?3500000:1350000
  const ratio=Math.min(fine?3:1.65,devicePixelRatio*(fine?1.15:1),Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))
  renderer.setPixelRatio(ratio)
- renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.13
+ renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.08
 }
 qualityMode.onchange=()=>{
  fine=qualityMode.value==='fine'
@@ -27,7 +27,7 @@ qualityMode.onchange=()=>{
 renderPreset()
 function softenWall(ctx){
  const shade=ctx.createLinearGradient(0,0,256,0)
- for(const [t,a] of [[0,.22],[.018,.11],[.12,0],[.88,0],[.982,.11],[1,.22]])shade.addColorStop(t,'rgba(51,35,25,'+a+')')
+ for(const [t,a] of [[0,.22],[.018,.11],[.12,0],[.88,0],[.982,.11],[1,.22]])shade.addColorStop(t,'rgba(35,35,35,'+a+')')
  ctx.fillStyle=shade;ctx.fillRect(0,0,256,256)
 }
 function indoorShadows(h){
@@ -57,7 +57,7 @@ function refreshLights(){
  sources.sort((a,b)=>dist(a)-dist(b))
  active.forEach((l,i)=>{
   const p=sources[i];if(!p)return
-  l.position.set(p.x*scale,p.y,p.z*scale);l.color.set(p.style===2?0xfff4e2:0xffd09a);l.intensity=p.pendant?6:3
+  l.position.set(p.x*scale,p.y,p.z*scale);l.color.set(state.light===0&&!state.dark?0xffffff:p.style===2?0xfff4e2:0xffd09a);l.intensity=p.pendant?6:3
  })
  const spot=world.children.find(l=>l.isSpotLight&&l.userData.pendant)
  const p=sources.find(l=>l.pendant)
