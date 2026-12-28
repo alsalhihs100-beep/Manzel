@@ -65,6 +65,7 @@ function openTools(){
    if(exterior)link('تغيير المسافة',angle)
    tool(grid,['نهار','غروب','ليل'][state.light]+' ↻',()=>save(()=>{state.light=(state.light+1)%3;state.dark=false}))
   }else{
+   tool(grid,state.rural===false?'التحويل للقرية':'التحويل للحديقة',()=>save(()=>state.rural=state.rural===false))
    link('المقاسات والجودة',config);link('مخطط جديد',upload)
    if(plan.bounds)tool(grid,'مقارنة المخطط',comparePlan)
    tool(grid,'تصدير GLB',sendScene)

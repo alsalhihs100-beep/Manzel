@@ -87,7 +87,7 @@ function construct([x,z,u,v],h,d){
    for(const axis of [left+.08,right-.08])drape(x*scale+(axis*dx-offset*dz)/L,h/2,z*scale+(axis*dz+offset*dx)/L,Math.min(.53,w*.21),h-.09,a,f.drapes===2)
  }
  const tint=f.tint||0
- let glass=surface(['#fafbfc','#645e59','#f5f6f4'][tint]);glass.transparent=true;glass.opacity=[.055,.33,.9][tint];glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=pane.receiveShadow=false;for(let k=windowStart;k<world.children.length;k++)world.children[k].userData.windowId=state.windows.indexOf(f)
+ let glass=surface(['#fafbfc','#645e59','#f5f6f4'][tint]);glass.transparent=true;glass.opacity=[.055,.33,.9][tint];glass.depthWrite=false;if(exterior&&state.rural===false&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=pane.receiveShadow=false;for(let k=windowStart;k<world.children.length;k++)world.children[k].userData.windowId=state.windows.indexOf(f)
  if(mode===walk&&state.light!==0){let lamp=new T.PointLight(0xffd6a0,2.8,4);lamp.position.copy(pane.position);if(world.children.filter(o=>o.isLight).length<3)world.add(lamp)}
  }
  part(at,l)
@@ -126,7 +126,7 @@ function piece(o,id){
  function cushion(...args){return b(...args,roundGeo)}
  const walnut=surface('#b99d88',0),stoneTop=surface('#fff7ed',1)
  brass.metalness=.42;brass.roughness=.35
- if(t>=15)crafted(t,b,fabric,oak,dark,linen,brass,stoneTop,black);else if(t===0||t===6){
+ if(t>=splitId)extraPiece(o,b,fabric,oak,brass,stoneTop,black);else if(t>=15)crafted(t,b,fabric,oak,dark,linen,brass,stoneTop,black);else if(t===0||t===6){
   const W=t===0?2.39:.89,count=t===0?2:1
   b(0,.071,0,W-.22,.115,.68,dark,softEdge)
   for(let j=0;j<count;j++){

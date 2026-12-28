@@ -58,12 +58,13 @@ function build(keep=false){
   for(let i=first;i<world.children.length;i++)world.children[i].userData.stairs=true
   decorate(h,w,d)
  }
- if(mode===walk&&renderer.isWebGLRenderer){
+ if((mode===walk||exterior)&&renderer.isWebGLRenderer){
   const start=world.children.length
-  streetscape(w,d)
+  if(state.rural!==false)village(w,d)
+  else{streetscape(w,d)
   const span=Math.hypot(w,d)+10,patio=paving(false)
   patio.map.repeat.set(span/4.8,span/4.8)
-  box(w/2,-.33,d/2,span,.23,span,patio)
+  box(w/2,-.33,d/2,span,.23,span,patio)}
   for(let i=start;i<world.children.length;i++)world.children[i].userData.backdrop=true
  }
  indoorShadows(h)

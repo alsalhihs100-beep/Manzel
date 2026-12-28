@@ -33,14 +33,15 @@ function drape(x,y,z,width,height,angle,warm){
 let reflection
 function daylightReflections(){
  if(!renderer.isWebGLRenderer||!panorama.naturalWidth)return
+ if(reflection&&reflection.userData.garden!==(state.rural===false)){reflection.dispose();reflection=null}
  if(!reflection){
   const c=document.createElement('canvas');c.width=768;c.height=384
   const g=c.getContext('2d')
   g.fillStyle='#b0c2d2';g.fillRect(0,0,768,384)
-  g.drawImage(panorama,0,0,768,231)
+  g.drawImage(panorama,0,0,panorama.width,panorama.height*(state.rural===false?1:.3),0,0,768,231)
   g.fillStyle='#ae9781';g.fillRect(0,231,768,153)
   reflection=new T.CanvasTexture(c);reflection.colorSpace=T.SRGBColorSpace
-  reflection.mapping=T.EquirectangularReflectionMapping
+  reflection.userData.garden=state.rural===false;reflection.mapping=T.EquirectangularReflectionMapping
  }
  scene.environment=reflection
 }

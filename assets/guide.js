@@ -34,10 +34,24 @@ function guidePanel(lib=false){
  function label(t){let h=document.createElement('h4');h.textContent=t;sheetGuide.append(h)}
  if(lib){
   let input=document.createElement('input');input.placeholder='ابحث عن قطعة';sheetGuide.append(input)
-  const el=group()
-  types.forEach((s,i)=>choice(el,s,()=>{sheetGuide.close();if(mode!==walk)change(walk);endTouch();add=i;say('انقر مرتين على الأرض لوضع القطعة')}))
-  input.oninput=()=>{for(let b of el.children)b.hidden=!b.textContent.includes(input.value.trim())}
+  const filters=group(),el=group()
+  const categories=['الكل','أجهزة','جلسات','طاولات','تخزين','الجديد']
+  let active=0
+  function filter(){
+   Array.from(el.children).forEach((b,i)=>{
+    const test=[true,/مكيف|غسالة|غاز|نشافة|ثلاجة|برادة|تلفزيون/.test(types[i]),/جلسة|مسند|كنبة|كرسي|مقعد|أريكة|بوف/.test(types[i]),/طاولة|سفرة|كونسول|مكتب/.test(types[i]),/خزانة|دولاب|مكتبة|رف |كومود/.test(types[i]),i>=splitId]
+    b.hidden=!test[active]||!types[i].includes(input.value.trim())
+   })
+   Array.from(filters.children).forEach((b,i)=>b.classList.toggle('picked',active===i))
+  }
+  categories.forEach((n,i)=>choice(filters,n,()=>{active=i;filter()}))
+  types.forEach((s,i)=>choice(el,s,()=>{sheetGuide.close();if(mode!==walk)change(walk);endTouch();if(i===splitId)return mountSplit();add=i;say('انقر مرتين على الأرض لوضع القطعة')}))
+  input.oninput=filter;filter()
  }else{
+  const quick=group()
+  choice(quick,'موقع السبليت',()=>{sheetGuide.close();mountSplit()})
+  choice(quick,'الأثاث والأجهزة',()=>guidePanel(true))
+  choice(quick,state.rural===false?'بيئة القرية':'بيئة الحديقة',()=>{sheetGuide.close();save(()=>state.rural=state.rural===false)})
   label('وش نجهّز؟')
   let rooms=group()
   for(let n of ['صالة','مجلس','غرفة نوم','مكتب','غرفة طعام','مطبخ'])choice(rooms,n,()=>{roomChoice=n;guidePanel()},roomChoice===n)
@@ -49,7 +63,17 @@ function guidePanel(lib=false){
   }
   const buttons=group()
   choice(buttons,'عاين الاقتراح',()=>{sheetGuide.close();if(mode!==walk)change(walk);endTouch();beginPreview(roomChoice,lookChoice)},true)
-  choice(buttons,'تصفّح الأثاث',()=>guidePanel(true))
+  choice(buttons,'ألوان أثاث المنزل',()=>{
+   const palette=themes[lookChoice]
+   sheetGuide.close()
+   if(!state.items.length)return say('أضف الأثاث أولًا')
+   save(()=>state.items.forEach(o=>{
+    if([0,1,6,15,16,17,18,19,20,29,30,splitId+7].includes(o.t)){o.c=palette.cloth;o.style=lookChoice}
+    else if([3,splitId+8].includes(o.t))o.c=palette.accent
+    else if([2,4,9,13,21,22,23,24,25,26,27,28,31,33,34,35,36,37,splitId+9,splitId+11,splitId+12].includes(o.t))o.c=palette.wood
+   }))
+   say('تغيّرت ألوان أثاث المنزل · يمكنك التراجع')
+  })
  }
  if(!sheetGuide.open)sheetGuide.showModal()
 }

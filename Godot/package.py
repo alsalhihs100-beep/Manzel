@@ -28,7 +28,7 @@ app.append(src.find('application/activity'))
 for p in app.findall('provider'):p.set(a+'authorities',p.get(a+'authorities').replace('com.godot.game',pkg))
 r.write(m,encoding='utf-8')
 y=d/'apktool.yml'
-y.write_text(y.read_text().replace('versionCode: 1\n','versionCode: 25\n').replace('versionName: 1.0\n','versionName: 8.7.0\n').replace('minSdkVersion: 24','minSdkVersion: 26'))
+y.write_text(y.read_text().replace('versionCode: 1\n','versionCode: 26\n').replace('versionName: 1.0\n','versionName: 8.8.0\n').replace('minSdkVersion: 24','minSdkVersion: 26'))
 for lib in (d/'lib').iterdir():
  if lib.name!='arm64-v8a':shutil.rmtree(lib)
 shutil.rmtree(d/'assets/dexopt',ignore_errors=True)
@@ -42,7 +42,7 @@ with zipfile.ZipFile(base,'a') as f, zipfile.ZipFile('build/Manzel.apk') as web:
  for n in web.namelist():
   if n.startswith('assets/'):f.writestr(n,web.read(n),zipfile.ZIP_DEFLATED)
  for n in ['project.godot','tour.gd','tour.tscn','LICENSE.txt']:f.write('Godot/'+n,'assets/'+n)
-out='build/Manzel-Godot-8.7.0.apk'
+out='build/Manzel-Godot-8.8.0.apk'
 run(bt/'zipalign','-P','16','-f','4',base,d/'aligned.apk')
 run(bt/'apksigner','sign','--ks',os.environ['KEYSTORE'],'--ks-pass','env:KS_PASS','--ks-key-alias','manzel','--out',out,d/'aligned.apk')
 run(bt/'apksigner','verify','--verbose',out)

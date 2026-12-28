@@ -64,7 +64,7 @@ function showInspector(){
  }
  function paint(value,set){
   const group=row('inks')
-  for(const [n,c] of [['أبيض','#ffffff'],['عاجي','#f7f3ea'],['رملي','#dac5aa'],['جوز','#815135'],['زيتوني','#7a886c'],['أزرق','#536d80'],['رمادي','#afb6bd'],['فحمي','#2b3034']]){
+  for(const [n,c] of [['أبيض','#ffffff'],['عاجي','#f7f3ea'],['رملي','#dac5aa'],['جوز','#815135'],['زيتوني','#7a886c'],['أزرق','#536d80'],['رمادي','#afb6bd'],['فحمي','#2b3034'],['جبس','#f3f2ed'],['كتان','#ebe1cf'],['طحيني','#b9a689'],['مشمي','#e6af87'],['طيني','#a95638'],['عنابي','#753843'],['وردي','#d8aba6'],['سماوي','#b6d8de'],['بحري','#274962'],['كحلي','#19283c'],['مريمي','#aab29b'],['أراك','#425a3b'],['فيروزي','#21746e'],['خردلي','#bf903d'],['بني','#49352d'],['أسود','#171918']]){
    const b=option(group,'',()=>save(()=>set(c)),c===value)
    b.style.backgroundColor=c;b.setAttribute('aria-label',n)
   }
@@ -102,6 +102,7 @@ function showInspector(){
   finishesList.forEach((n,j)=>swatch(mats,j,n,()=>wallFinish(j),active===j))
   }
   const actions=row()
+  if(mode===walk)option(actions,'تركيب سبليت',()=>{dismissTools();mountSplit(i)})
   option(actions,'نسخ التشطيب',()=>{copiedFinish={id:active,color};say('اختر الجدار الآخر ثم الصق التشطيب')})
   if(copiedFinish)option(actions,'لصق التشطيب',()=>save(()=>wallFinish(copiedFinish.id,copiedFinish.id<0?copiedFinish.color:null)))
  }else if(kind==='floor'){
@@ -154,11 +155,16 @@ function showInspector(){
   const o=state.items[i]
   if(!o)return dismissTools()
   const g=row()
+  if(o.t===splitId){
+   slider('ارتفاع التركيب (م)',Math.min(o.level??state.h-.58,state.h-.41),1.55,state.h-.41,v=>modify('level',v))
+  }else{
   option(g,'تدوير ٤٥°',()=>modify('r',(o.r+45)%360))
   option(g,'تحريك',()=>{dismissTools();selected=i;detailOpen=true;add=-1;say('اسحب القطعة أو انقر مرتين على الأرض لوضعها');movingItem=i})
+  }
+  if(o.t===splitId||o.t===splitId+1)option(g,o.running===false?'إضاءة المؤشر':'إطفاء المؤشر',()=>modify('running',o.running===false))
   option(g,'حذف',()=>{save(()=>state.items.splice(i,1));dismissTools()})
   paint(o.c,c=>o.c=c)
-  slider('الحجم',o.size,.4,2,v=>modify('size',v))
+  if(o.t!==splitId)slider('الحجم',o.size,.4,2,v=>modify('size',v))
  }
  Array.from(objectTools.children).forEach((e,i)=>e.scrollLeft=scrolls[i]||0)
 }
