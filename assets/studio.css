@@ -245,3 +245,19 @@ body.inspecting #toast{top:14px;bottom:auto}
 #inspector .inks input[type=color]{appearance:none;background:conic-gradient(#e66,#edce60,#62c594,#539bdf,#b77bd4,#e66);overflow:hidden}
 #inspector .inks input::-webkit-color-swatch-wrapper{padding:7px}
 #inspector .inks input::-webkit-color-swatch{border:2px solid white;border-radius:50%}
+body:not(.edit) nav,body.walking:not(.edit) nav,body.walking #power,body.walking #pace,body.walking #beauty,#beauty:not(.never){display:none!important}
+body.walking:not(.immersive,.radial,.previewing):not(:has(#tray:not([hidden]),#samples:not([hidden]))) #beauty{display:none!important}
+#compactDock{position:fixed;top:16px;right:14px;z-index:7;display:flex;gap:3px;padding:4px;background:#ffffffed;border-radius:28px;box-shadow:0 3px 20px #132b2620}
+#compactDock button,#toolbox button{font-size:14px;padding:11px 13px;color:#18483d;background:transparent;border-radius:24px}
+#compactDock button:first-child{background:#154b40;color:white}
+body:is(.empty,.edit,.immersive,.previewing,.radial,.inspecting) #compactDock,body:has(#tray:not([hidden]),#samples:not([hidden])) #compactDock{display:none}
+#toolbox{width:min(94vw,460px);max-height:85dvh;margin:auto auto 0;padding:17px;background:#fff;border:0;border-radius:26px 26px 0 0;color:#183d36}
+#toolbox>button{float:left;padding:4px 12px}
+#toolbox>strong{font-size:19px}
+#toolbox div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+#toolbox div button{background:#eff5f3;border-radius:14px;min-height:46px;white-space:normal}
+#toolbox button:disabled{opacity:.4}
+#toolbox::backdrop{background:#0e25244a}
+body.walking #mapToggle{width:58px;height:58px;left:10px;top:14px}
+body:has(main.outside) #shots{top:84px}
+@media(max-width:350px){#compactDock button{padding:10px 8px}}

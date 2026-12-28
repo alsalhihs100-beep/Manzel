@@ -23,7 +23,7 @@ function swatchCard(id,txt,action,active){
 function pickWall(i){
  if(focusWall&&side<0)return say('اختر جدارًا من المجسّم')
  save(()=>{
- if(focusWall){state.finishes=state.finishes||{};state.finishes[side]=i;delete state.paint[side]}
+ if(focusWall)finishSpan(side,i)
  else{state.cladding=i;state.finishes={};state.paint={}}
  })
 }

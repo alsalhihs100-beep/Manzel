@@ -27,7 +27,7 @@ qualityMode.onchange=()=>{
 renderPreset()
 function softenWall(ctx){
  const shade=ctx.createLinearGradient(0,0,256,0)
- for(const [t,a] of [[0,.14],[.034,.06],[.16,0],[.84,0],[.966,.06],[1,.14]])shade.addColorStop(t,'rgba(51,35,25,'+a+')')
+ for(const [t,a] of [[0,.22],[.018,.11],[.12,0],[.88,0],[.982,.11],[1,.22]])shade.addColorStop(t,'rgba(51,35,25,'+a+')')
  ctx.fillStyle=shade;ctx.fillRect(0,0,256,256)
 }
 function indoorShadows(h){

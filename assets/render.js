@@ -190,7 +190,7 @@ function traceInterior(sceneData,progressive,cancelled){
   let y0=y,until=Date.now()+35
   do{
    for(let x=0;x<W;x++){
-    let i=y*W+x,xx=(2*(x+rng())/W-1)*sceneData.lens,yy=(1-2*(y+rng())/H)*sceneData.lens*H/W
+    let i=y*W+x,xx=(2*(x+(total===4?((sample%2)+rng())*.5:rng()))/W-1)*sceneData.lens,yy=(1-2*(y+(total===4?((sample>>1)+rng())*.5:rng()))/H)*sceneData.lens*H/W
     let dir=norm([xx*M[0]+yy*M[4]-M[8],xx*M[1]+yy*M[5]-M[9],xx*M[2]+yy*M[6]-M[10]])
     pixel=i;let color=shade(pos,dir,0)
     for(let j=0;j<3;j++){
@@ -244,7 +244,7 @@ function renderView(w){
  setTimeout(()=>{
   if(task.cancelled)return
   try{
-   let job=captureInterior(w);job.spp=w>640?2:1
+   let job=captureInterior(w);job.spp=w>640?4:1
    function local(){traceInterior(job,(pixels,a,b,p)=>receive(pixels.slice(4*w*a,4*w*b),a,b,p),()=>task.cancelled)}
    try{
     let src=traceInterior.toString()+';onmessage=e=>traceInterior(e.data,(pixels,a,b,p)=>{let data=pixels.slice(4*e.data.W*a,4*e.data.W*b);postMessage({data,a,b,p},[data.buffer])},()=>false)'

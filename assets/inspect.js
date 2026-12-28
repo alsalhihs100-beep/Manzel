@@ -1,3 +1,4 @@
+let copiedFinish=null
 // Resolve the closest visible object, including the glass and the ceiling.
 function inspectKey(mesh){
  if(!mesh)return ''
@@ -84,17 +85,21 @@ function showInspector(){
  }
  if(kind==='wall'){
   const g=row()
+  objectName.textContent='الجدار · '+(wallGroups[i]||[i]).reduce((n,k)=>n+wallsMeasure(k),0).toFixed(2)+' م تقريبًا'
   option(g,'هذا الجدار',()=>inspected.all=false,!all)
   option(g,'كل الجدران',()=>inspected.all=true,all)
   function wallFinish(id,color){
    if(all){state.finishes={};state.cladding=id;state.paint={};if(color)state.base=color}
-   else{state.finishes??={};state.finishes[i]=id;if(color)state.paint[i]=color;else delete state.paint[i]}
+   else finishSpan(i,id,color)
   }
   const active=all?state.cladding:cladding(i),color=all?state.base:state.paint[i]||state.base
   option(g,'أبيض نقي',()=>save(()=>wallFinish(-1,'#ffffff')),active<0&&color==='#ffffff')
   paint(active<0?color:null,c=>wallFinish(-1,c))
   const mats=row('mats')
   finishesList.forEach((n,j)=>swatch(mats,j,n,()=>wallFinish(j),active===j))
+  const actions=row()
+  option(actions,'نسخ التشطيب',()=>{copiedFinish={id:active,color};say('اختر الجدار الآخر ثم الصق التشطيب')})
+  if(copiedFinish)option(actions,'لصق التشطيب',()=>save(()=>wallFinish(copiedFinish.id,copiedFinish.id<0?copiedFinish.color:null)))
  }else if(kind==='floor'){
   const mats=row('mats')
   swatch(mats,-1,'أبيض',()=>state.f=13,state.f===13)

@@ -19,7 +19,7 @@ function build(keep=false){
  refreshThumb=true
  renderer.shadowMap.autoUpdate=mode!==walk
  renderer.shadowMap.needsUpdate=true
- let room=places.value;startScene()
+ connectWalls();syncDock();let room=places.value;startScene()
  for(let b of world.children){if(b.isSpotLight)b.shadow.dispose();if(!b.isMesh||b.userData.imported)continue;if(!b.geometry.userData.fixed&&b.geometry!==boxGeo)b.geometry.dispose();if(b.material.map&&!b.material.userData.fixed){b.material.map.dispose();b.material.dispose()}}
  deck=[];world.clear();scale=widthM.value/plan.w;let h=+heightM.value,w=plan.w*scale,d=plan.d*scale
  const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
@@ -38,15 +38,18 @@ function build(keep=false){
  strip(2.15,l+band,band,thick+.045,jamb)
  if(style.leaf)fitDoor(style,band,l,x0,z0,a,jamb)
  if(mode===walk||exterior){
-  let finish=state.cladding??-1
-  strip((h+2.18)/2,l,h-2.18,thick,mode===walk&&finish>=0?fittedWall(finish,l,h-2.18,state.base):wall)
+  const wi=headers[door],color=state.paint[wi]||state.base
+  const lintel=plaster(color),topStart=world.children.length
+  let finish=cladding(wi)
+  strip((h+2.18)/2,l,h-2.18,thick,mode===walk&&finish>=0?fittedWall(finish,l,h-2.18,color):lintel)
   if(mode===walk){
-   strip(h-.085,l,.09,thick+.032,wall)
-   strip(h-.146,l,.025,thick+.092,state.dark?wall:glow())
-   strip(h-.184,l,.052,thick+.116,wall)
+   strip(h-.085,l,.09,thick+.032,lintel)
+   strip(h-.146,l,.025,thick+.092,state.dark?lintel:glow())
+   strip(h-.184,l,.052,thick+.116,lintel)
   }
+  if(wi!=null)for(let j=topStart;j<world.children.length;j++)world.children[j].userData.wall=wi
  }
- for(let j=start;j<world.children.length;j++)world.children[j].userData.door=door
+ for(let j=start;j<world.children.length;j++)if(world.children[j].userData.wall==null)world.children[j].userData.door=door
  }else{construct([x,z,u,v],h,thick)}
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach((s,i)=>segment(s,i))

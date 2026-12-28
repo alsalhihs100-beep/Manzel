@@ -46,13 +46,14 @@ function surface(c,kind=-1){
 function tile(){let i=+state.f;return ready?surface(['#fffaf3','#ffffff','#c7ccd0','#ffffff','#9a6852','#f6f0ec'][i],[11,4,5,5,4,7][i]):surface(floorColors[i])}
 function plaster(c){
  if(!renderer.isWebGLRenderer)return surface(c)
- let key='plaster'+c;if(cache.has(key))return cache.get(key)
+ let key='plaster'+c+(mode===walk&&!state.dark?'lit':'');if(cache.has(key))return cache.get(key)
  let can=document.createElement('canvas');can.width=can.height=256;let ct=can.getContext('2d')
  let grad=ct.createLinearGradient(0,0,0,256)
  for(let [p,col] of [[0,'#c4c6ca'],[.045,'#f4f5f7'],[.18,'#ffffff'],[.76,'#fafbfd'],[.95,'#e6e9ec'],[1,'#acafb3']])grad.addColorStop(p,col)
  ct.fillStyle=grad;ct.fillRect(0,0,256,256);softenWall(ct)
+ if(mode===walk&&!state.dark){let wash=ct.createLinearGradient(0,0,0,85);wash.addColorStop(0,'#4d56645a');wash.addColorStop(.18,'#fffefc75');wash.addColorStop(.56,'#ffffff10');wash.addColorStop(1,'#ffffff00');ct.fillStyle=wash;ct.fillRect(0,0,256,85)}
  for(let i=0;i<24000;i++){ct.fillStyle='#393e4405';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
- let m=mat(c);m.envMapIntensity=.075;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.0012;cache.set(key,m);return m
+ let m=mat(c);m.envMapIntensity=.075;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.00055;cache.set(key,m);return m
 }
 function construct([x,z,u,v],h,d){
  let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=mode===walk?c:!panel.hidden&&i===side?surface('#19a884'):edge
@@ -70,6 +71,11 @@ function construct([x,z,u,v],h,d){
  if(left<at||w<.3)continue
  part(at,left);at=right;let frame=surface(f.c),mid=(low+top)/2,H=top-low
  block(p,low/2,w,low,d,face(w,low));baseboard(p,w);block(p,(top+h)/2,w,h-top,d,face(w,h-top));block(p,h,w,.022,d+.004,cap)
+ if(mode===walk){
+  block(p,h-.085,w,.09,d+.032,c)
+  block(p,h-.146,w,.025,d+.092,state.dark?c:glow())
+  block(p,h-.184,w,.052,d+.116,c)
+ }
  const windowStart=world.children.length
  block(p,low-.03,w+.13,.06,d+.13,surface('#ded6c3',1))
  for(let y of [low,top])block(p,y,w,.06,.11,frame)
@@ -178,7 +184,7 @@ const button=(label,action,on=false)=>'<button class="'+(on?'active':'')+'" oncl
 function colors(c,fn){return '<div class="palette">'+palette.map(v=>'<button aria-label="'+v+'" style="background:'+v+'" class="'+(v===c?'active':'')+'" onclick="'+fn+'(\''+v+'\')"></button>').join('')+'<input aria-label="لون مخصص" type="color" value="'+c+'" onchange="'+fn+'(this.value)"></div>'}
 function range(name,v,min,max,action){return '<label class="line">'+name+'<input type="range" min="'+min+'" max="'+max+'" step=".05" value="'+v+'" oninput="this.nextSibling.textContent=(+this.value).toFixed(2)" onchange="'+action+'"><span>'+v.toFixed(2)+'</span></label>'}
 function selectTab(i){detailOpen=false;tabN=i;selected=side=add=currentWin=-1;first=null;placingWindow=false;ui();build(true)}
-function paintColor(v){save(()=>{if(focusWall&&side>=0)state.paint[side]=v;else {state.base=v;state.paint={};state.finishes={};state.cladding=-1}})}
+function paintColor(v){save(()=>{if(focusWall&&side>=0)finishSpan(side,-1,v);else {state.base=v;state.paint={};state.finishes={};state.cladding=-1}})}
 function frame(v){frameColor=v;if(state.windows[currentWin])updateWin('c',v);else ui()}
 function updateWin(k,v){
  let f=state.windows[currentWin],l=wallsMeasure(f.i)
