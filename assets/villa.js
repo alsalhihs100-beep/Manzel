@@ -29,9 +29,9 @@ front.onclick=()=>change(model,true)
 daylight.onchange=()=>save(()=>state.light=+daylight.value)
 fabric.onclick=()=>{
  if(!panel.hidden)closePanel.onclick()
- samples.hidden=!samples.hidden
- if(samples.hidden)return
- samples.innerHTML='<b>خامة الأرضية</b><button onclick="samples.hidden=true">×</button><div>'+fNames.map((n,i)=>'<button onclick="save(()=>state.f='+i+');samples.hidden=true"><i style="background-color:#'+floorColors[i].toString(16)+';background-position:'+([100,0,100,100,0,100][i])+'% '+([100,0,100,0,0,100][i])+'%"></i>'+n+'</button>').join('')+'</div>'
- if(exterior)changeToInside()
+ if(!samples.hidden){samples.hidden=true;return}
+ if(exterior)change(model)
+ samples.hidden=false
+ quickFinish()
 }
 function changeToInside(){change(model);samples.hidden=false}

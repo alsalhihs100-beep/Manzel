@@ -25,20 +25,36 @@ function build(keep=false){
  const reach=Math.max(8,Math.hypot(w,d)*.62+3);sun.position.normalize().multiplyScalar(reach*2);Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:reach*4});sun.shadow.camera.updateProjectionMatrix();document.querySelector("main").dataset.light=state.light
  world.position.set(-w/2,0,-d/2)
  let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
- let slab=mesh(new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false}),bakedFloor(w,d),0,-.19,0);let uv=slab.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/w,1+uv.getY(j)/d);slab.userData.floor=true;slab.rotation.x=-Math.PI/2
+ let slab=mesh(new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false}),bakedFloor(w,d),0,-.19,0);let uv=slab.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/w,1+uv.getY(j)/d);slab.userData.floor=true;linkFloor(slab);slab.rotation.x=-Math.PI/2
  roof=mesh(new T.ShapeGeometry(shape),wall,0,h,0);roof.rotation.x=-Math.PI/2;roof.castShadow=true;wall.side=T.DoubleSide
  function segment([x,z,u,v],door){
  let a=Math.atan2(z-v,u-x),l=Math.hypot(u-x,v-z)*scale,x0=(x+u)*scale/2,z0=(z+v)*scale/2
  function strip(y,L,H,D,m){box(x0,y,z0,L,H,D,m,a)}
  let thick=(plan.thick||.2)*scale
  if(door){
- for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,wood,a)
- strip(2.15,l,.075,thick+.045,wood)
- if(mode===walk||exterior)strip((h+2.18)/2,l,h-2.18,thick,wall)
+ const jamb=mode===walk?surface(state.trim,0):wood
+ for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,jamb,a)
+ strip(2.15,l,.075,thick+.045,jamb)
+ if(mode===walk||exterior){
+  let finish=state.cladding??-1
+  strip((h+2.18)/2,l,h-2.18,thick,mode===walk&&finish>=0?fittedWall(finish,l,h-2.18,state.base):wall)
+  if(mode===walk){
+   strip(h-.085,l,.09,thick+.032,wall)
+   strip(h-.146,l,.025,thick+.092,state.dark?wall:glow())
+   strip(h-.184,l,.052,thick+.116,wall)
+  }
+ }
  }else{construct([x,z,u,v],h,thick)}
  }
  allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
  if(exterior){facade(shape,w,d,h)}else{addStairs();decorate(h,w,d)}
+ if(mode===walk&&renderer.isWebGLRenderer){
+  const start=world.children.length
+  streetscape(w,d)
+  box(w/2,-.33,d/2,w+10,.23,d+10,paving(false))
+  box(w/2,-.54,d/2,220,.2,220,paving(true))
+  for(let i=start;i<world.children.length;i++)world.children[i].userData.backdrop=true
+ }
  indoorShadows(h)
  if(isStack())makeDeck(shape,w,d,h);
  let ground=mesh(groundGeo,groundMat,0,exterior?-.26:-.205,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
@@ -54,7 +70,7 @@ function draw(){
  syncLayout();let w=view.clientWidth,h=view.clientHeight;if(!w||!h)return
  if(Math.abs(view.width-w*renderer.getPixelRatio())>1||Math.abs(view.height-h*renderer.getPixelRatio())>1)renderer.setSize(w,h,false)
  document.body.classList.toggle("walking",mode===walk);angle.hidden=!exterior;camera.aspect=w/h;roof.visible=mode===walk
- if(mode===walk){camera.fov=2*Math.atan(Math.tan(77*Math.PI/360)/zoom)*180/Math.PI;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
+ if(mode===walk){camera.clearViewOffset();camera.fov=2*Math.atan(Math.tan(77*Math.PI/360)/zoom)*180/Math.PI;camera.position.set((px-plan.w/2)*scale,1.58,(pz-plan.d/2)*scale);camera.rotation.order='YXZ';camera.rotation.set(tilt,-yaw,0)}
  else if(exterior){streetCamera();camera.clearViewOffset()}
  else if(isStack()){
   camera.fov=42
@@ -66,9 +82,9 @@ function draw(){
  else{camera.fov=36;let r=Math.max(plan.w,plan.d)*scale*(exterior?(camera.aspect>1.25?1.82:1.98):2.08)*Math.max(1.09,1.01/camera.aspect)/zoom
  camera.position.set(Math.sin(yaw)*Math.cos(tilt)*r,1+Math.sin(tilt)*r,Math.cos(yaw)*Math.cos(tilt)*r);camera.lookAt(0,1,0);camera.setViewOffset(w,h,shift(),0,w,h)}
  for(let o of world.children)if(o.userData.palm)o.rotation.y=Math.atan2(camera.position.x-world.position.x-o.position.x,camera.position.z-world.position.z-o.position.z)
- for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();renderer.render(scene,camera);updateShowcase();if(mode===walk)drawMap()
+ applyPan(w,h);for(let obj of world.children)if(obj.userData.follow)obj.position.set(px*scale,2.55,pz*scale);camera.updateProjectionMatrix();reflectTiles();renderer.render(scene,camera);updateShowcase();if(mode===walk)drawMap()
 }
-function reset(){angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.32):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=0;tilt=-.09}draw()}
+function reset(){panX=panY=0;angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.32):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=roomBearing(px,pz);tilt=-.065}draw()}
 shellView.onclick=()=>change(model,!exterior)
 function change(m,out=false){cinema=false;document.body.classList.remove("immersive");tray.hidden=true;facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
@@ -77,15 +93,11 @@ for(let b of [model,walk,flat])b.onclick=()=>change(b)
 places.onchange=reset;home.onclick=()=>{sheet.style.transform='';reset()}
 config.onclick=()=>{syncInputs();measure.hidden=!plan.bounds;options.showModal()};params.onsubmit=e=>{e.preventDefault();options.close();recordSettings();build()}
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>fail('المتصفح لا يدعم ملء الشاشة'))
-function zoomBy(k){zoom=Math.max(.55,Math.min(5,zoom*k));if(mode===flat)sheet.style.transform='scale('+zoom+')';else draw()}
-plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(.8333)
-let pts=new Map(),gap=()=>{let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
-view.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return
- if(pts.size===2&&mode===walk){let old=gap();pts.set(e.pointerId,e);if(old>5)zoom=Math.max(.68,Math.min(3,zoom*gap()/old));requestDraw();return}
- if(pts.size===2&&mode===model){let old=gap();pts.set(e.pointerId,e);if(old)zoomBy(gap()/old);return}
- const sensitivity=mode===walk?2.25/zoom/view.clientHeight:.008; yaw-=(e.x-p.x)*sensitivity;tilt=Math.max(mode===walk?-1.3:exterior?0:.09,Math.min(1.53,tilt+(e.y-p.y)*(mode===walk?sensitivity:.007)));pts.set(e.pointerId,e);requestDraw()}
-view.onpointerup=view.onpointercancel=e=>pts.delete(e.pointerId);view.onwheel=e=>mode===model&&zoomBy(Math.exp(-e.deltaY*.001))
+let pts=new Map()
+view.onpointerdown=trackDown
+view.onpointermove=trackMove
+view.onpointerup=view.onpointercancel=trackUp
+plus.onclick=()=>zoomBy(1.2);minus.onclick=()=>zoomBy(1/1.2)
 let lastLighting=0
 function move(a,b){lastTap=null;
  const x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
@@ -110,7 +122,9 @@ function analyze(im){
  for(let i=0;i<w*h;i++){let j=i*4;mask[i]=data[j]+data[j+1]+data[j+2]<612;sum[i]=mask[i]+(i%w?sum[i-1]:0)+(i>=w?sum[i-w]:0)-(i>=w&&i%w?sum[i-w-1]:0)}
  function avg(i,a,b){let l=i-b*w-a-1,r=i+b*w+a;return (sum[r]-sum[r-2*a-1]-sum[l+2*a+1]+sum[l])/((2*a+1)*(2*b+1))}
  for(let y=13;y<h-13;y++)for(let x=13;x<w-13;x++){let i=x+y*w,n=tree,f=[mask[i],avg(i,2,2),avg(i,12,1),avg(i,1,12),avg(i,4,4)];while(typeof n!=='number')n=n[f[n[0]]<=n[1]?2:3];mask[i]=n}
- let traced=traceWalls(data,w,h,k,mask);if(traced&&traced.w>=3&&traced.w<=100)return traced
+ let q=Math.min(1,1600/Math.max(im.width,im.height))
+ c.width=Math.round(im.width*q);c.height=Math.round(im.height*q);ctx.drawImage(im,0,0,c.width,c.height)
+ let traced=traceWalls(data,w,h,k,mask,ctx.getImageData(0,0,c.width,c.height));if(traced&&traced.w>=3&&traced.w<=100)return traced
  let lines=[],doors=[]
  for(let v of [0,1]){
  let groups=[]
@@ -143,8 +157,8 @@ file.onchange=async()=>{
  try{startPlan.disabled=true;startPlan.textContent='جارٍ قراءة المخطط…';await im.decode();let p=analyze(im);if(!p?.walls?.length||!p.rooms?.length)throw Error('تعذّر اكتشاف الجدران')
  let c=document.createElement('canvas');c.width=c.height=80;let ctx=c.getContext('2d',{willReadFrequently:true})
  function pixels(i){ctx.drawImage(i,0,0,80,80);return ctx.getImageData(0,0,80,80).data}
- nearDoor=false;plan=p;activate(fingerprint(pixels(im)))
- let previous=url;sheet.src=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model,true);url=src;if(previous)URL.revokeObjectURL(previous);document.body.classList.remove('empty');draw();say(plan.facades?'تم بناء المجسّم':'نموذج تقريبي · راجع المقاسات')
+ nearDoor=false;lift.value=0;plan=p;activate(fingerprint(pixels(im)))
+ let previous=url;sheet.src=src;nameTag.textContent=plan===samplePlan?'فيلا تجريبية':'قراءة تجريبية · عرض تقديري';syncInputs();change(model);url=src;if(previous)URL.revokeObjectURL(previous);document.body.classList.remove('empty');draw();say(plan.facades?'تم بناء المجسّم':'نموذج تقريبي · راجع المقاسات')
  }catch(e){URL.revokeObjectURL(src);fail(e.name==='Error'?e.message:'تعذر قراءة الصورة، جرّب JPG أو PNG.')}file.value='';startPlan.disabled=false;startPlan.textContent='رفع المخطط'
 }
 function software(){
@@ -152,7 +166,7 @@ function software(){
  return {shadowMap:{},setPixelRatio(){},getPixelRatio(){return 1},setSize(w,h){view.width=w;view.height=h},render(scene,cam){
  let w=view.width,h=view.height,img=ctx.createImageData(w,h),pixels=img.data,depth=new Float32Array(w*h)
  cam.updateMatrixWorld();world.updateMatrixWorld(true)
- let raw=null,isWall=false;let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+ let raw=null,swatch=null,isWall=false;let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
  function tri(a,b,c,rgb,tex){
  let ax=a.x,ay=a.y,bx=b.x-ax,by=b.y-ay,cx=c.x-ax,cy=c.y-ay,det=bx*cy-by*cx;if(Math.abs(det)<.001)return
  let x0=Math.max(0,Math.ceil(Math.min(ax,b.x,c.x))),x1=Math.min(w-1,Math.max(ax,b.x,c.x)),y0=Math.max(0,Math.ceil(Math.min(ay,b.y,c.y))),y1=Math.min(h-1,Math.max(ay,b.y,c.y))
@@ -162,12 +176,13 @@ function software(){
  let k=1
  if(isWall){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d;k=.84+.19*V-.22*Math.exp(-V*21)-.12*Math.exp((V-1)*24)+.09*Math.sin(U*16)*Math.pow(V,4)}
  if(raw){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d,j=4*((Math.abs(U*512)|0)%512+512*((Math.abs(V*512)|0)%512));k*=.45+.60*raw[j]/255}
+ if(swatch){let U=(a.u*t+b.u*u+c.u*v)/d,V=(a.v*t+b.v*u+c.v*v)/d,j=4*((Math.abs(U*511)|0)%512+512*((Math.abs((1-V)*511)|0)%512));for(let q=0;q<3;q++)pixels[4*i+q]=rgb[q]*swatch[j+q]*k/255;pixels[4*i+3]=255;continue}
  if(tex){let X=(a.u*t+b.u*u+c.u*v)/d,Y=(a.v*t+b.v*u+c.v*v)/d,j=4*(Math.min(767,Math.max(0,Math.floor(X*768)))+768*Math.min(767,Math.max(0,Math.floor((1-Y)*768))));pixels[4*i]=tex[j]*rgb[0]/255;pixels[4*i+1]=tex[j+1]*rgb[1]/255;pixels[4*i+2]=tex[j+2]*rgb[2]/255;pixels[4*i+3]=255;continue}
  pixels[4*i]=rgb[0]*k;pixels[4*i+1]=rgb[1]*k;pixels[4*i+2]=rgb[2]*k;pixels[4*i+3]=255
  }}
  for(let obj of world.children){
  if(obj.material?.transparent||!obj.isMesh||!obj.visible||obj.material.isShadowMaterial)continue
- raw=obj.material.userData.raw;isWall=obj.userData.wall!=null&&obj.scale.y>1&&obj.scale.x>.35;let g=obj.geometry===roundGeo&&mode!==walk?boxGeo:obj.geometry,pos=g.attributes.position,idx=g.index,m=new T.Matrix4().multiplyMatrices(vp,obj.matrixWorld),tex=obj.material.userData.pixels,col=obj.material.color.clone();col.convertLinearToSRGB()
+ swatch=obj.material.userData.swatch;raw=obj.material.userData.raw;isWall=obj.userData.wall!=null&&obj.scale.y>1&&obj.scale.x>.35;let g=obj.geometry===roundGeo&&mode!==walk?boxGeo:obj.geometry,pos=g.attributes.position,idx=g.index,m=new T.Matrix4().multiplyMatrices(vp,obj.matrixWorld),tex=obj.material.userData.pixels,col=obj.material.color.clone();col.convertLinearToSRGB()
  for(let i=0;i<(idx?idx.count:pos.count);i+=3){
  let ix=j=>idx?idx.getX(i+j):i+j,n=new T.Vector3().fromBufferAttribute(g.attributes.normal,ix(0)).transformDirection(obj.matrixWorld);if(g===boxGeo&&n.dot(new T.Vector3().subVectors(cam.position,new T.Vector3().setFromMatrixPosition(obj.matrixWorld)))<0)continue
  let lum=.77+.21*n.y-.12*n.x+.07*n.z
@@ -194,6 +209,7 @@ function software(){
  }}
 }
 window.backManzel=()=>{
+ if(!samples.hidden){samples.hidden=true;return true}
  if(draft){finishPreview(false);return true}
  const dialog=document.querySelector('dialog[open]')
  if(dialog){dialog.close();return true}

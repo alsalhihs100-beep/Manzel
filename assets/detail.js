@@ -60,3 +60,58 @@ function refreshLights(){
   renderer.shadowMap.needsUpdate=true
  }
 }
+
+// Aim through an unobstructed doorway, without moving the plan's room marker.
+function roomBearing(x,z){
+ let score=-1,best=-.45
+ for(let [a,b,c,d] of plan.doors){
+  const u=(a+c)/2-x,v=(b+d)/2-z,r=Math.hypot(u,v)
+  if(r<.6)continue
+  const hidden=allWalls().some(([i,j,k,l])=>{
+   const dx=k-i,dz=l-j,det=u*dz-v*dx
+   if(Math.abs(det)<1e-6)return false
+   const t=((i-x)*dz-(j-z)*dx)/det,q=((i-x)*v-(j-z)*u)/det
+   return t>0&&t<.99&&q>=0&&q<=1
+  })
+  if(hidden)continue
+  let value=Math.min(4,r)*Math.min(1.3,Math.hypot(a-c,b-d))+.25*Math.abs(u*v)/r
+  if(value>score){score=value;best=Math.atan2(u,-v)+.09}
+ }
+ return best
+}
+
+// A reduced resolution reflected view for polished tiles, calculated in linear light.
+let mirrorTarget,mirrorFloor
+const mirrored=new T.PerspectiveCamera(),toMirror=new T.Matrix4()
+function linkFloor(slab){
+ mirrorFloor=null
+ if(!renderer.isWebGLRenderer||!fine||mode!==walk||!state.gloss||state.f===13)return
+ mirrorFloor=slab
+ if(!mirrorTarget)mirrorTarget=new T.WebGLRenderTarget(320,480,{depthBuffer:true})
+ slab.material.onBeforeCompile=shader=>{
+  shader.uniforms.uGlass={value:mirrorTarget.texture}
+  shader.uniforms.uReflect={value:toMirror}
+  shader.vertexShader='uniform mat4 uReflect; varying vec4 reflectedPos;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n reflectedPos = uReflect * modelMatrix * vec4(transformed,1.0);')
+  shader.fragmentShader='uniform sampler2D uGlass; varying vec4 reflectedPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 samplePos=reflectedPos.xy/reflectedPos.w*.5+.5;
+   if(reflectedPos.w>0. && all(greaterThan(samplePos,vec2(0.))) && all(lessThan(samplePos,vec2(1.)))){
+    float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+    vec3 reflectedLight=texture2D(uGlass,samplePos).rgb;
+    outgoingLight=mix(outgoingLight,reflectedLight,0.105+0.48*f);
+   }
+   #include <opaque_fragment>`)
+ }
+}
+function reflectTiles(){
+ if(!mirrorFloor||mode!==walk)return
+ const ratio=camera.aspect
+ mirrorTarget.setSize(Math.max(1,Math.round(576*Math.min(1,ratio))),Math.max(1,Math.round(576*Math.min(1,1/ratio))))
+ mirrored.copy(camera);mirrored.position.y*=-1
+ mirrored.rotation.set(-tilt,-yaw,0,'YXZ')
+ mirrored.updateMatrixWorld()
+ toMirror.multiplyMatrices(mirrored.projectionMatrix,mirrored.matrixWorldInverse)
+ const dest=renderer.getRenderTarget()
+ mirrorFloor.visible=false
+ try{renderer.setRenderTarget(mirrorTarget);renderer.render(scene,mirrored)}
+ finally{renderer.setRenderTarget(dest);mirrorFloor.visible=true}
+}
