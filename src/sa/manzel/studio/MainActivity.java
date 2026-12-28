@@ -147,6 +147,19 @@ public final class MainActivity extends Activity {
                 out.write(bytes);return true;
             }catch(Exception ex){return false;}
         }
+        @JavascriptInterface public synchronized boolean tour(String json){
+            if(temp==null||pendingSave||temp.length()!=expected||json==null||json.length()>2000000)return false;
+            try(FileOutputStream out=openFileOutput("home.glb.json",MODE_PRIVATE)){
+                out.write(json.getBytes("UTF-8"));
+            }catch(IOException e){return false;}
+            if(!temp.renameTo(new File(getFilesDir(),"home.glb")))return false;
+            temp=null;
+            runOnUiThread(()->{
+                try{startActivity(new Intent().setClassName(MainActivity.this,"com.godot.game.GodotApp"));}
+                catch(Exception e){Toast.makeText(MainActivity.this,"تعذّر فتح الجولة",Toast.LENGTH_SHORT).show();}
+            });
+            return true;
+        }
         @JavascriptInterface public synchronized void choose(){
             if(temp==null||pendingSave||temp.length()!=expected)return;
             pendingSave=true;

@@ -23,7 +23,7 @@ async function makeScene(){
  result.add(eye)
  return new SceneWriter().parseAsync(result,{binary:true,maxTextureSize:2048})
 }
-async function sendScene(){
+async function sendScene(tour=false){
  if(writing)return
  writing=true
  try{
@@ -36,7 +36,12 @@ async function sendScene(){
    if(!SceneFile.append(btoa(String.fromCharCode(...bytes.subarray(i,i+32768)))))throw Error()
    if(i%1048576===0)await new Promise(r=>setTimeout(r,1))
   }
-  SceneFile.choose()
+  if(tour===true){
+   const xy=(x,z)=>[(x-plan.w/2)*scale,(z-plan.d/2)*scale]
+   const walls=allWalls().concat(plan.doors.filter((_,i)=>state.jambs?.[i]?.leaf===2)).map(([x,z,u,v])=>[...xy(x,z),...xy(u,v)])
+   const lamps=world.children.filter(o=>o.userData.spot||o.userData.roomLight).map(o=>o.getWorldPosition(new T.Vector3()).toArray())
+   if(!SceneFile.tour(JSON.stringify({walls,lamps,floor:plan.floor.map(p=>xy(...p)),time:state.dark?2:state.light===1?1:0})))throw Error()
+  }else SceneFile.choose()
  }catch{say('تعذّر التصدير. جرّب تقليل عدد القطع.')}
  finally{writing=false}
 }
