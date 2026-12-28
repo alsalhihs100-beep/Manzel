@@ -3,9 +3,9 @@ let state,wallIndex,key,historyBack=[],forward=[],selected=-1,side=-1,tabN=0,add
 const pictures=new Image();pictures.onload=()=>{ready=true;for(let m of cache.values()){m.map?.dispose();m.dispose()}cache.clear();if(state)build(true)};pictures.src='atlas.webp'
 const item=(t,x,z,r=0,c='#c2aa91',size=1)=>({t,x,z,r,c,size})
 function furnish(){return [item(1,8,1.7),item(4,10.35,2),item(5,6.7,1),item(7,8.8,7.45),item(2,8.4,5.9),item(6,8.4,5.1),item(6,8.4,6.7,180),item(5,10.3,5),item(0,3,.85),item(3,3,2.4),item(2,3,2.36),item(5,.67,.67),item(6,4.85,2.2,270),item(8,.55,2.9,90)]}
-function defaults(){return {items:[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#ffffff',trim:'#ecebe7',light:0,f:13,format:1,gloss:false,cladding:-1,w:plan.w,h:3,show:true}}
+function defaults(){return {items:[],windows:plan.windows?JSON.parse(JSON.stringify(plan.windows)):[],paint:{},extra:[],base:'#ffffff',trim:'#ffffff',light:0,f:13,format:1,gloss:false,cladding:-1,w:plan.w,h:3,show:true}}
 function fingerprint(a){let n=7;for(let v of a)n=(n*31+v)>>>0;return n}
-function activate(id){previewKey="";resultNote.textContent="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state={...state,...JSON.parse(localStorage.getItem(key))}}catch{}state.show=false;historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
+function activate(id){previewKey="";resultNote.textContent="";key=(plan.facades?'manzel-v5-':'maskan-v4-')+id;state=defaults();try{state={...state,...JSON.parse(localStorage.getItem(key))}}catch{}historyBack=[];forward=[];selected=side=add=-1;first=null;syncInputs()}
 function syncInputs(){widthM.value=state.w;heightM.value=state.h;finish.selectedIndex=state.f}
 function recordSettings(){save(()=>{if(state.w!==+widthM.value)state.calibrated=false;state.w=+widthM.value;state.h=+heightM.value;state.f=finish.selectedIndex},false)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{say('الحفظ غير متاح في هذا المتصفح')}undo.disabled=!historyBack.length;redo.disabled=!forward.length}
@@ -21,8 +21,14 @@ function lighting(){return [1,.92,.71][state.light]}
 function startScene(){
  daylightReflections()
  const n=state.dark&&mode===walk?2:state.light;wood.color.set(state.trim);wall.color.set(state.base)
- sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
- scene.children[1].intensity=(reflection?[1.12,.94,.55]:[1.73,1.4,.93])[n];scene.children[1].color.set([0xfffbf5,0xffe9db,0xa7bcd9][n])
+ scene.children[1].groundColor.set(0xf0f2f4);sun.position.set(...[[-8,11,7],[11,6,8],[3,14,3]][n]);sun.color.set([0xfff2db,0xffc080,0xffdeb2][n]);sun.intensity=[2.1,1.85,.25][n]
+ scene.children[1].intensity=(reflection?[1.12,.94,.55]:[1.73,1.4,.93])[n];scene.children[1].color.set([0xffffff,0xffe9db,0xa7bcd9][n])
+ if(n===0&&!exterior){
+  scene.children[1].intensity=mode===walk?2.45:1.98
+  sun.color.set(0xfffdf9)
+  scene.children[1].groundColor.set(0xf2f5fb)
+ }
+ if(mode===walk&&!state.dark)scene.children[1].intensity*=.55+.45*(state.brightness??1)
 }
 function surface(c,kind=-1){
  let k=c+":"+kind;if(cache.has(k))return cache.get(k)
@@ -43,32 +49,38 @@ function plaster(c){
  let key='plaster'+c;if(cache.has(key))return cache.get(key)
  let can=document.createElement('canvas');can.width=can.height=256;let ct=can.getContext('2d')
  let grad=ct.createLinearGradient(0,0,0,256)
- for(let [p,col] of [[0,'#bfbab1'],[.05,'#e8e3db'],[.21,'#fffefa'],[.7,'#f0ebe4'],[.94,'#d7d2c9'],[1,'#98928c']])grad.addColorStop(p,col)
+ for(let [p,col] of [[0,'#c4c6ca'],[.045,'#f4f5f7'],[.18,'#ffffff'],[.76,'#fafbfd'],[.95,'#e6e9ec'],[1,'#acafb3']])grad.addColorStop(p,col)
  ct.fillStyle=grad;ct.fillRect(0,0,256,256);softenWall(ct)
- for(let i=0;i<24000;i++){ct.fillStyle='#4c403008';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
- let m=mat(c);m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.003;cache.set(key,m);return m
+ for(let i=0;i<24000;i++){ct.fillStyle='#393e4405';ct.fillRect(Math.random()*256,Math.random()*256,1,1)}
+ let m=mat(c);m.envMapIntensity=.075;m.userData.fixed=true;m.map=new T.CanvasTexture(can);m.map.colorSpace=T.SRGBColorSpace;m.bumpMap=m.map;m.bumpScale=.0012;cache.set(key,m);return m
 }
 function construct([x,z,u,v],h,d){
- let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=i===side?surface('#19a884'):edge
+ let dx=u-x,dz=v-z,L=Math.hypot(dx,dz),l=L*scale,a=Math.atan2(-dz,dx),i=wallIndex,c=plaster(state.paint[i]||state.base),cap=mode===walk?c:!panel.hidden&&i===side?surface('#19a884'):edge
  function block(p,y,w,H,D,m,offset=0){if(w<=0||H<=0)return;let b=box(x*scale+p*dx/L-offset*dz/L,y,z*scale+p*dz/L+offset*dx/L,w,H,D,m,a);b.userData.wall=i;return b}
  function face(width,height){const id=cladding(i);return id>=0&&!exterior?fittedWall(id,width,height,state.base):c}
- function part(p,q){let w=q-p;if(w<=0)return;let t=(p+q)/2;block(t,h/2,w+.002,h,d,exterior&&plan.facades?.[i]?cutStone(state.paint[i]||state.base,w,h):face(w,h));block(t,h,w+.004,.022,d+.004,cap);block(t,.05,w,.1,d+.028,surface('#b3a797'));block(t,h-.085,w,.09,d+.032,c);if(mode===walk){block(t,.112,w,.016,d+.027,surface('#745c46'));block(t,h-.146,w,.025,d+.092,state.dark?c:glow());block(t,h-.184,w,.052,d+.116,c)}}
+ function baseboard(p,w){
+  const H=state.plinth||.1
+  block(p,H/2,w,H,d+.028,surface(state.skirting||'#f6f7f8')).userData.baseboard=0
+  block(p,H+.004,w,.008,d+.025,surface('#8a9094')).userData.baseboard=0
+ }
+ function part(p,q){let w=q-p;if(w<=0)return;let t=(p+q)/2;block(t,h/2,w+.002,h,d,exterior&&plan.facades?.[i]?cutStone(state.paint[i]||state.base,w,h):face(w,h));block(t,h,w+.004,.022,d+.004,cap);baseboard(t,w);block(t,h-.085,w,.09,d+.032,c);if(mode===walk){block(t,h-.146,w,.025,d+.092,state.dark?c:glow());block(t,h-.184,w,.052,d+.116,c)}}
  let at=0
  for(let f of state.windows.filter(f=>f.i===i).sort((a,b)=>a.pos-b.pos)){
  let w=Math.min(f.w,l-.12),p=Math.min(l-.06-w/2,Math.max(.06+w/2,f.pos*l)),left=p-w/2,right=p+w/2,low=f.type===3?.15:Math.min(f.sill,h-1),top=Math.min(h-.23,low+f.h)
  if(left<at||w<.3)continue
  part(at,left);at=right;let frame=surface(f.c),mid=(low+top)/2,H=top-low
- block(p,low/2,w,low,d,face(w,low));block(p,.05,w,.1,d+.028,trim);block(p,(top+h)/2,w,h-top,d,face(w,h-top));block(p,h,w,.022,d+.004,cap)
+ block(p,low/2,w,low,d,face(w,low));baseboard(p,w);block(p,(top+h)/2,w,h-top,d,face(w,h-top));block(p,h,w,.022,d+.004,cap)
+ const windowStart=world.children.length
  block(p,low-.03,w+.13,.06,d+.13,surface('#ded6c3',1))
  for(let y of [low,top])block(p,y,w,.06,.11,frame)
  for(let j of [left,right])block(j,mid,.055,H,.11,frame)
  let n=[1,2,3,4][f.type];for(let j=1;j<n;j++)block(left+j*w/n,mid,.038,H,.082,frame)
  if(f.type===2)for(let y of [low+H/3,low+H*2/3])block(p,y,w,.032,.066,frame)
- if(state.show&&mode===walk&&w>1.15&&plan.facades?.[i]){
+ if(state.show&&state.items.length&&mode===walk&&w>1.15&&plan.facades?.[i]){
    const offset=plan.facades[i]*(d/2+.195)
    for(const axis of [left+.08,right-.08])drape(x*scale+(axis*dx-offset*dz)/L,h/2,z*scale+(axis*dz+offset*dx)/L,Math.min(.53,w*.21),h-.09,a)
  }
- let glass=surface('#a7d2df');glass.transparent=true;glass.opacity=.21;glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=false
+ let glass=surface('#a7d2df');glass.transparent=true;glass.opacity=.21;glass.depthWrite=false;if(exterior&&renderer.isWebGLRenderer&&panorama.naturalWidth){glass=glazing();glass.uniforms.lightFactor.value=[1,.76,.18][state.light]}let pane=block(p,mid,w,H,.012,glass);pane.castShadow=false;for(let k=windowStart;k<world.children.length;k++)world.children[k].userData.windowId=state.windows.indexOf(f)
  if(mode===walk&&state.light!==0){let lamp=new T.PointLight(0xffd6a0,2.8,4);lamp.position.copy(pane.position);if(world.children.filter(o=>o.isLight).length<3)world.add(lamp)}
  }
  part(at,l)
@@ -83,9 +95,10 @@ function decorate(h,w,d){
  if(state.show&&!isStack())state.items.forEach((o,id)=>piece(o,id))
  if(mode===walk){
  let light=surface('#fffbe0');light.emissive.set('#ffefd4');light.emissiveIntensity=1
- if(state.show)roomLighting(h)
- if(!state.dark&&(!state.show||!state.ceiling?.length))addLuminaires(h)
- const l=new T.PointLight(0xffdfb2,state.dark?.12:state.light===2?4:1.4,8);world.add(l);l.userData.follow=true
+ const lightStart=world.children.length;if(state.show)roomLighting(h)
+ if(!state.show||!state.ceiling?.length)addLuminaires(h)
+ for(let k=lightStart;k<world.children.length;k++)if(world.children[k].isMesh)world.children[k].userData.lamp=true
+ const l=new T.PointLight(state.light===0?0xf8fbff:0xffdfb2,state.dark?.12:state.light===2?4:2.1,8);world.add(l);l.userData.follow=true;if(!state.dark)l.intensity*=state.brightness??1
  }
 }
 function piece(o,id){
@@ -156,7 +169,7 @@ function piece(o,id){
   if(t===3){for(let j of [-1,1]){b(0,.043,.84*j,2.68,.006,.068,accent);b(1.29*j,.043,0,.068,.006,1.68,accent)}}
   if(t===2||t===13){const y=t===2?.44:.81;b(0,y+.105,0,.14,.22,.14,brass,tube);for(let j=-1;j<=1;j++)b(j*.06,y+.27,0,.055,.23,.04,surface('#56714c'),ball).rotateZ(-j*.55)}
  }
- if(id===selected){let m=surface('#0aaf89');for(let i of [-1,1]){b(i*.35,.073,0,.025,.016,.71,m);b(0,.073,i*.35,.71,.016,.025,m)}}
+ if(id===selected&&!inspected){let m=surface('#0aaf89');for(let i of [-1,1]){b(i*.35,.073,0,.025,.016,.71,m);b(0,.073,i*.35,.71,.016,.025,m)}}
 }
 const paths=['M3 17V9Q3 5 8 5H36Q41 5 41 9V17H36V12H8V17ZM2 15H8V21H36V15H42V30H2ZM22 12V21','M4 29V5H40V29ZM7 9H20V15H7ZM24 9H37V15H24ZM4 17H40V26H4Z','M4 12H40V18H4ZM10 18V30M34 18V30','M2 26L11 6H34L42 26ZM9 22L14 10H31L35 22Z','M7 3H37V31H7ZM22 3V31M18 14V20M26 14V20','M16 21H29L27 31H18ZM22 21Q3 18 6 5Q19 7 22 21Q20 4 34 3Q38 15 22 21Z','M9 16V5H35V16ZM6 14H12V20H32V14H38V26H6ZM10 26V31M34 26V31','M3 4H41V14H3ZM3 19H41V31H3ZM15 4V14M28 4V14M15 19V31M28 19V31','M2 4H42V25H2ZM22 25V30M12 30H32','M2 13H42V17H2ZM5 17V31M39 17V31M29 18H39V25H29Z','M7 16H37Q37 24 22 24Q7 24 7 16ZM22 16V7H27V10M19 24V31H25V24','M9 4H17V15H36Q36 23 26 24V30H14L16 21H9Z']
 const presets=()=>[0,2].map(i=>({i,pos:.5,w:1.65,h:1.35,sill:1.05,type:1,c:'#303638'}))
@@ -215,12 +228,13 @@ design.onclick=()=>{samples.hidden=true;if(mode===walk){toggleTray();return}if(m
 closePanel.onclick=()=>{switchMode();build()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function hit(e){
- let rect=view.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
- let hits=ray.intersectObjects(world.children.filter(o=>o.visible&&o.isMesh&&(o.userData.wall!=null||o.userData.item!=null||o.userData.floor)),false)
+ camera.updateMatrixWorld();world.updateMatrixWorld(true);let rect=view.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
+ let hits=ray.intersectObjects(world.children.filter(o=>o.visible&&o.isMesh&&inspectKey(o)),false)
+ const target=inspectKey(hits[0]?.object)
  let p=ray.ray.intersectPlane(plane,new T.Vector3())
- if(!p)return {part:hits[0]?.object.userData.item}
+ if(!p)return {target,part:hits[0]?.object.userData.item}
  let x=p.x/scale+plan.w/2,z=p.z/scale+plan.d/2
- return {x,z,ok:inside(x,z),part:hits[0]?.object.userData.item,w:hits.find(o=>o.object.userData.wall!=null)}
+ return {target,x,z,ok:inside(x,z),part:hits[0]?.object.userData.item,w:hits.find(o=>o.object.userData.wall!=null)}
 }
 function tap(e){
  let {x,z,ok,part,w}=hit(e)
@@ -251,17 +265,17 @@ function tap(e){
  }
 }
 let press=null,drag=null,down=view.onpointerdown,moving=view.onpointermove,up=view.onpointerup
-view.onpointerdown=e=>{down(e);if(panel.hidden&&mode!==walk)return
+view.onpointerdown=e=>{down(e);if(panel.hidden&&mode!==walk&&exterior)return
  if(pts.size>1){press=drag=lastTap=null;return}
  tapStart=performance.now()
- press=[e.x,e.y];let h=hit(e);if(mode!==walk&&tabN===0&&add<0&&h.part!=null&&h.part===selected)drag={id:selected,start:JSON.stringify(state),x:h.x,z:h.z,o:{...state.items[selected]}}}
+ press=[e.x,e.y];if(panel.hidden)return;let h=hit(e);if(!panel.hidden&&mode!==walk&&tabN===0&&add<0&&h.part!=null&&h.part===selected)drag={id:selected,start:JSON.stringify(state),x:h.x,z:h.z,o:{...state.items[selected]}}}
 view.onpointermove=e=>{
  if(press&&Math.hypot(e.x-press[0],e.y-press[1])>7)press=lastTap=null
  if(drag&&press)return
  if(drag){let h=hit(e),x=drag.o.x+h.x-drag.x,z=drag.o.z+h.z-drag.z;if(inside(x,z)){let o=state.items[drag.id];for(let m of world.children)if(m.userData.item===drag.id){m.position.x+=(x-o.x)*scale;m.position.z+=(z-o.z)*scale}Object.assign(o,{x,z});draw()}return}
  if(!press)moving(e)
 }
-view.onpointerup=view.onpointercancel=e=>{up(e);if(e.type==='pointercancel')lastTap=null;if(press&&e.type==='pointerup'){if(pairedTap(e,hit(e))){if(mode===walk)walkTap(e);else tap(e)}}else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
+view.onpointerup=view.onpointercancel=e=>{up(e);if(e.type==='pointercancel')lastTap=null;if(press&&e.type==='pointerup'){if(pairedTap(e,hit(e))){if(panel.hidden&&movingItem>=0)placePicked(e);else if(panel.hidden&&add<0)inspectHit(hit(e));else if(mode===walk)walkTap(e);else tap(e)}}else if(drag){historyBack.push(drag.start);forward=[];persist();build(true)}press=drag=null}
 function comparePlan(){
  let preview=$('overlay'),W=sheet.naturalWidth,H=sheet.naturalHeight
  preview.width=W;preview.height=H

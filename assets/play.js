@@ -33,7 +33,7 @@ cycleStyle.onclick=()=>showStyle((draft.style+1)%3)
 cancelStyle.onclick=()=>finishPreview(false)
 acceptStyle.onclick=()=>finishPreview(true)
 function glow(){
- const m=surface('#ffedbc');m.emissive.set('#ffd798');m.emissiveIntensity=1.4;return m
+ const m=surface('#ffedbc');m.emissive.set(state.light===0?'#f9fcff':'#ffd798');m.emissiveIntensity=1.4;return m
 }
 function roomLighting(h){
  const list=state.ceiling||[]

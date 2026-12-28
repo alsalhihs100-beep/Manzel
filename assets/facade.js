@@ -10,8 +10,8 @@ function addStairs(){
   let step=(c-a)*scale/n,depth=(d-b)*scale,up=Math.min(.175,Number(heightM.value)*.83/n)
   for(let i=0;i<n;i++){
    let x=c*scale-(i+.5)*step,y=(i+1)*up,z=(b+d)*scale/2
-   box(x,y/2,z,step+.003,y,depth,stone)
-   box(x,y,z,step+.02,.04,depth,surface('#b39979',0))
+   box(x,y/2,z,step+.003,y,depth,surface(state.stepColor||"#e3e5e7"))
+   box(x,y,z,step+.02,.04,depth,surface(state.stepColor||'#f6f7f9',state.stepWood?0:-1))
    box(x+step/2,y-.016,z,.018,.03,depth,surface('#725b40'))
   }
  }

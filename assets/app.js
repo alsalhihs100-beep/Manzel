@@ -26,15 +26,17 @@ function build(keep=false){
  world.position.set(-w/2,0,-d/2)
  let shape=new T.Shape(plan.floor.map(([x,z])=>new T.Vector2(x*scale,-z*scale)))
  let slab=mesh(new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false}),bakedFloor(w,d),0,-.19,0);let uv=slab.geometry.attributes.uv;for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/w,1+uv.getY(j)/d);slab.userData.floor=true;linkFloor(slab);slab.rotation.x=-Math.PI/2
- roof=mesh(new T.ShapeGeometry(shape),wall,0,h,0);roof.rotation.x=-Math.PI/2;roof.castShadow=true;wall.side=T.DoubleSide
+ const ceilingMat=surface(state.ceilingColor||"#ffffff");ceilingMat.side=T.DoubleSide;roof=mesh(new T.ShapeGeometry(shape),ceilingMat,0,h,0);roof.rotation.x=-Math.PI/2;roof.userData.ceiling=true;roof.castShadow=true;wall.side=T.DoubleSide
  function segment([x,z,u,v],door){
  let a=Math.atan2(z-v,u-x),l=Math.hypot(u-x,v-z)*scale,x0=(x+u)*scale/2,z0=(z+v)*scale/2
  function strip(y,L,H,D,m){box(x0,y,z0,L,H,D,m,a)}
  let thick=(plan.thick||.2)*scale
- if(door){
- const jamb=mode===walk?surface(state.trim,0):wood
- for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,.065,2.16,thick+.045,jamb,a)
- strip(2.15,l,.075,thick+.045,jamb)
+ if(door!==false){
+ const start=world.children.length,style=state.jambs?.[door]||{}
+ const jamb=surface(style.color||state.trim,style.wood?0:-1),band=style.width||.075
+ for(let [i,j] of [[x,z],[u,v]])box(i*scale,1.08,j*scale,band,2.16,thick+.045,jamb,a)
+ strip(2.15,l+band,band,thick+.045,jamb)
+ if(style.leaf)fitDoor(style,band,l,x0,z0,a,jamb)
  if(mode===walk||exterior){
   let finish=state.cladding??-1
   strip((h+2.18)/2,l,h-2.18,thick,mode===walk&&finish>=0?fittedWall(finish,l,h-2.18,state.base):wall)
@@ -44,10 +46,15 @@ function build(keep=false){
    strip(h-.184,l,.052,thick+.116,wall)
   }
  }
+ for(let j=start;j<world.children.length;j++)world.children[j].userData.door=door
  }else{construct([x,z,u,v],h,thick)}
  }
- allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach(s=>segment(s,true))
- if(exterior){facade(shape,w,d,h)}else{addStairs();decorate(h,w,d)}
+ allWalls().forEach((s,i)=>{wallIndex=i;segment(s,false)});plan.doors.forEach((s,i)=>segment(s,i))
+ if(exterior){facade(shape,w,d,h)}else{
+  const first=world.children.length;addStairs()
+  for(let i=first;i<world.children.length;i++)world.children[i].userData.stairs=true
+  decorate(h,w,d)
+ }
  if(mode===walk&&renderer.isWebGLRenderer){
   const start=world.children.length
   streetscape(w,d)
@@ -86,7 +93,7 @@ function draw(){
 }
 function reset(){panX=panY=0;angle.hidden=!exterior;angle.setAttribute("aria-label",nearDoor?"عرض كامل":"عند المدخل");zoom=1;camera.clearViewOffset();yaw=exterior?-.19:.49;tilt=exterior?(nearDoor?-.025:.32):isStack()?.43:1.12;if(mode===walk){[,px,pz]=plan.rooms[+places.value];yaw=roomBearing(px,pz);tilt=-.065}draw()}
 shellView.onclick=()=>change(model,!exterior)
-function change(m,out=false){cinema=false;document.body.classList.remove("immersive");tray.hidden=true;facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
+function change(m,out=false){movingItem=-1;dismissTools();cinema=false;document.body.classList.remove("immersive");tray.hidden=true;facadeMode(m===model&&out);shellView.hidden=true;samples.hidden=true;front.classList.toggle("on",exterior);skyTime.hidden=m===walk;mode=m;switchMode();for(let b of [model,walk,flat])b.classList.toggle('on',m===b&&!exterior)
  sheet.hidden=m!==flat;view.hidden=m===flat;places.hidden=steps.hidden=m!==walk;plus.hidden=minus.hidden=m===walk;document.querySelector('aside').hidden=m===walk;hint.hidden=m!==model
  sheet.style.transform='';build()}
 for(let b of [model,walk,flat])b.onclick=()=>change(b)
@@ -102,7 +109,8 @@ let lastLighting=0
 function move(a,b){lastTap=null;
  const x=px+.22*(a*Math.cos(yaw)+b*Math.sin(yaw))/scale,z=pz+.22*(a*Math.sin(yaw)-b*Math.cos(yaw))/scale
  const radius=(plan.thick||.2)/2+.13/scale
- const open=(u,v)=>inside(u,v)&&!allWalls().some(([p,q,r,s])=>{
+ const barriers=allWalls().concat(plan.doors.filter((_,i)=>state.jambs?.[i]?.leaf===2))
+ const open=(u,v)=>inside(u,v)&&!barriers.some(([p,q,r,s])=>{
   const dx=r-p,dz=s-q,t=Math.max(0,Math.min(1,((u-p)*dx+(v-q)*dz)/(dx*dx+dz*dz||1)))
   return (u-p-t*dx)**2+(v-q-t*dz)**2<radius*radius
  })
@@ -209,6 +217,8 @@ function software(){
  }}
 }
 window.backManzel=()=>{
+ if(movingItem>=0){movingItem=selected=-1;return true}
+ if(!inspector.hidden){dismissTools();return true}
  if(!samples.hidden){samples.hidden=true;return true}
  if(draft){finishPreview(false);return true}
  const dialog=document.querySelector('dialog[open]')

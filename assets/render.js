@@ -19,13 +19,13 @@ function captureInterior(W){
    v.fromBufferAttribute(p,i).applyMatrix4(obj.matrixWorld)
    vs.push(v.x,v.y,v.z,uv?.getX(i)||0,uv?.getY(i)||0)
   }
-  if(obj.userData.spot)lights.push(obj.getWorldPosition(new T.Vector3()).toArray())
+  if(obj.userData.spot&&!state.dark)lights.push(obj.getWorldPosition(new T.Vector3()).toArray())
   meshes.push({id:ids.get(m),verts:new Float32Array(vs),idx:g.index?.array})
  }
  let pos=camera.position.toArray(),orientation=camera.matrixWorld.elements.slice()
  lights.sort((a,b)=>Math.hypot(a[0]-pos[0],a[2]-pos[2])-Math.hypot(b[0]-pos[0],b[2]-pos[2]))
  let outdoor;if(skins.naturalWidth){let c=document.createElement("canvas");c.width=c.height=512;let g=c.getContext("2d");g.drawImage(skins,0,skins.naturalHeight/2,skins.naturalWidth/2,skins.naturalHeight/2,0,0,512,512);outdoor=g.getImageData(0,0,512,512).data}
- return {W,H,lens:.93/zoom,outdoor,pos,orientation,lights:lights.slice(0,10),meshes,materials,textures,day:state.dark?2:state.light}
+ return {W,H,lens:.93/zoom,outdoor,pos,orientation,lights:lights.slice(0,10),meshes,materials,textures,brightness:state.dark?1:(state.brightness??1),day:state.dark?2:state.light}
 }
 function traceInterior(sceneData,progressive,cancelled){
  const {W,H,pos,orientation:M,meshes,lights,materials,textures,day}=sceneData
@@ -152,8 +152,8 @@ function traceInterior(sceneData,progressive,cancelled){
    ids[pixel]=hit.id+1;depth[pixel]=t
    occlusion[pixel]=1-a/1.1
   }
-  let ambient=(.19+.25*sky)*(m.ceiling?1.42:1)*ao
-  let R=ambient,G=ambient*.96,B=ambient*.92
+  let ambient=(.55+.45*sceneData.brightness)*(.19+.25*sky+(day===0?.35:0))*(m.ceiling?1.42:1)*ao
+  let R=ambient,G=ambient*(day===0?1:.96),B=ambient*(day===0?1.012:.92)
   let cosine=dot(n,sunDir)
   if(cosine>0&&sky>.1&&!ray(p,sunDir,38)){R+=1.75*cosine;G+=1.52*cosine;B+=1.16*cosine}
   let spots=0
@@ -162,15 +162,15 @@ function traceInterior(sceneData,progressive,cancelled){
    if(ds>32||ds<.001)continue
    let inv=1/Math.sqrt(ds),a=dot(n,L)*inv
    if(a<=0||L[1]<0)continue
-   let c=L[1]*inv,f=3.9*a*(.22+.78*c*c)/(ds+.28)
+   let c=L[1]*inv,f=sceneData.brightness*3.9*a*(.22+.78*c*c)/(ds+.28)
    if(f<.011)continue
    if(ray(p,[L[0]*inv,L[1]*inv,L[2]*inv],1/inv-.04,true))continue
-   R+=f;G+=f*.825;B+=f*.62
+   R+=f;G+=f*(day===0?.99:.825);B+=f*(day===0?.975:.62)
    if(++spots===3)break
   }
   if(Math.abs(n[1])<.01&&lights.length){
    let height=lights[0][1]-p[1],wash=Math.exp(-Math.max(0,height)*3.5)
-   R+=.52*wash;G+=.36*wash;B+=.15*wash
+   R+=.52*wash;G+=(day===0?.51:.36)*wash;B+=(day===0?.5:.15)*wash
   }
   rgb[0]*=R;rgb[1]*=G;rgb[2]*=B
   if(level===0&&(m.ground||m.trim!==undefined&&m.rough<.4)){

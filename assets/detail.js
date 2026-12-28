@@ -3,9 +3,9 @@ function pairedTap(e,h){
  const now=performance.now(),prior=lastTap
  lastTap=null
  if(now-tapStart>380)return false
- const target=h.part!=null?'item'+h.part:h.w?'wall'+h.w.object.userData.wall:'floor'
+ const target=h.target||(h.part!=null?'item'+h.part:h.w?'wall'+h.w.object.userData.wall:'floor')
  const next={target,x:e.clientX,y:e.clientY,now,mode,key,tabN,add,selected}
- if(prior&&prior.mode===mode&&key===prior.key&&prior.tabN===tabN&&prior.add===add&&prior.selected===selected&&target===prior.target&&now-prior.now<360&&Math.hypot(prior.x-next.x,prior.y-next.y)<30)return true
+ if(prior&&prior.mode===mode&&key===prior.key&&prior.tabN===tabN&&prior.add===add&&prior.selected===selected&&target===prior.target&&now-prior.now<415&&Math.hypot(prior.x-next.x,prior.y-next.y)<34)return true
  lastTap=next;return false
 }
 let fine=true

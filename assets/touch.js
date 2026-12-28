@@ -1,4 +1,4 @@
-function endTouch(){lastTap=null;
+function endTouch(){movingItem=-1;lastTap=null;
  tray.hidden=true;selected=add=-1;detailOpen=false;build(true)
 }
 function trayButton(label,html,action){
@@ -29,7 +29,7 @@ function validSpot(x,z){
 function walkTap(e){
  const h=hit(e);tray.hidden=true
  if(add<0&&h.part!=null){
-  selected=h.part;detailOpen=false;build(true);return
+  inspectHit(h);return
  }
  if(selected<0&&add<0)return
  if(!validSpot(h.x,h.z)||h.w&&h.w.distance<ray.ray.origin.distanceTo(new T.Vector3((h.x-plan.w/2)*scale,0,(h.z-plan.d/2)*scale))-.01)return
@@ -37,6 +37,7 @@ function walkTap(e){
   if(add>=0){state.show=true;state.items.push(item(add,h.x,h.z));selected=state.items.length-1;add=-1}
   else Object.assign(state.items[selected],{x:h.x,z:h.z})
  })
+ inspectHit({target:"item:"+selected})
 }
 {
  const start=view.onpointerdown,movePointer=view.onpointermove,finish=view.onpointerup
@@ -45,7 +46,7 @@ function walkTap(e){
   if(hold?.active&&pts.size){state=JSON.parse(hold.before);hold=null;build(true)}
   if(draft||cinema){lastTap=null;down(e);press=null;hold=null;return}
   start(e)
-  if(mode!==walk||pts.size!==1||add>=0){hold=null;return}
+  if(mode!==walk||pts.size!==1||add>=0||movingItem<0){hold=null;return}
   const {part}=hit(e)
   if(part==null||part!==selected)return
   let o=state.items[part]
@@ -69,6 +70,7 @@ function walkTap(e){
    else{historyBack.push(hold.before);forward=[];persist()}
    build(true)
   }
+  if(hold?.active&&movingItem>=0){movingItem=-1;inspectHit({target:"item:"+hold.id})}
   hold=null;finish(e)
  }
 }

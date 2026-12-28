@@ -90,7 +90,7 @@ function floorSurface(g,N,sx,sy){
  if(id==null){g.globalCompositeOperation='multiply';g.fillStyle='#'+tile().color.getHexString();g.fillRect(0,0,N,N);g.globalCompositeOperation='source-over'}
 }
 function addLuminaires(h){
- let m=surface('#ffefd7');m.emissive.set('#ffe6c4');m.emissiveIntensity=2
+ let m=surface(state.dark?'#83868a':'#ffefd7');m.emissive.set(state.light===0?'#fffefa':'#ffe6c4');m.emissiveIntensity=state.dark?0:2*(state.brightness??1)
  let ring=surface('#4d443b')
  for(let [_,x,z] of plan.rooms){
   for(let a of [-.76,.76])for(let shift of [-.84,.84]){
