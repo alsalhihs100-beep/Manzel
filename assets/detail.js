@@ -39,11 +39,17 @@ function indoorShadows(h){
  const light=new T.SpotLight(0xffe4c0,8,8,1.05,.65,2)
  light.position.set(p.x*scale,Math.max(1.96,h-.98),p.z*scale)
  light.target.position.set(p.x*scale,0,p.z*scale)
- light.castShadow=true;light.shadow.mapSize.set(1024,1024)
+ light.userData.pendant=true;light.castShadow=true;light.shadow.mapSize.set(1024,1024)
  light.shadow.camera.near=.08;light.shadow.normalBias=.012;light.shadow.bias=-.00025
  world.add(light,light.target)
 }
 function refreshLights(){
+ const keyLight=world.children.find(o=>o.userData.keyLight)
+ if(keyLight){
+  const dist=r=>Math.hypot(px-r[1],pz-r[2]);const room=plan.rooms.reduce((a,b)=>dist(a)<dist(b)?a:b)
+  const x=room[1]*scale,z=room[2]*scale
+  if(keyLight.target.position.x!==x||keyLight.target.position.z!==z){keyLight.position.set(x+.9,state.h-.21,z-.6);keyLight.target.position.set(x,.1,z);renderer.shadowMap.needsUpdate=true}
+ }
  if(mode!==walk||!state.show||!state.ceiling?.length)return
  const active=world.children.filter(l=>l.userData.roomLight)
  const sources=state.ceiling.map(p=>({...p,y:state.h-(p.pendant?.85:.17)})).concat(state.items.filter(o=>o.t===12).map(o=>({...o,y:1.47*o.size*scale})))
@@ -53,7 +59,7 @@ function refreshLights(){
   const p=sources[i];if(!p)return
   l.position.set(p.x*scale,p.y,p.z*scale);l.color.set(p.style===2?0xfff4e2:0xffd09a);l.intensity=p.pendant?6:3
  })
- const spot=world.children.find(l=>l.isSpotLight)
+ const spot=world.children.find(l=>l.isSpotLight&&l.userData.pendant)
  const p=sources.find(l=>l.pendant)
  if(spot&&p&&(spot.position.x!==p.x*scale||spot.position.z!==p.z*scale)){
   spot.position.x=spot.target.position.x=p.x*scale;spot.position.z=spot.target.position.z=p.z*scale
